@@ -76,3 +76,70 @@
 
 ---
 *Документация и спецификации API находятся в папке `/docs`.*
+
+## 🚀 Core backend
+
+В репозитории находится первый backend-инкремент: Core-сервис на Go с PostgreSQL,
+JWT-аутентификацией и RBAC. Контракт API описан в
+[`backend/docs/openapi.yaml`](backend/docs/openapi.yaml).
+
+### Что реализовано
+
+* регистрация и вход по email/паролю, пароли хэшируются bcrypt (cost 12);
+* access JWT со сроком жизни 30 минут и refresh JWT в `HttpOnly` cookie;
+* серверные refresh-сессии, ротация токена при обновлении и отзыв при выходе;
+* роли `student`, `teacher`, `content_manager`, `admin`, `auditor`;
+* middleware аутентификации, RBAC и валидации UUID в `Idempotency-Key`;
+* строгий CORS allowlist с поддержкой credential-запросов frontend;
+* liveness/readiness endpoints, graceful shutdown и request ID;
+* SQL-миграция, Docker Compose и unit-тесты security-компонентов.
+
+Новая учётная запись всегда получает роль `student`. Назначение привилегированных
+ролей намеренно не выставлено в публичный API; до появления административного
+контура это делается оператором напрямую в БД.
+
+### Запуск через Docker Compose
+
+```bash
+docker compose up --build
+```
+
+PostgreSQL будет доступен на `localhost:5432`, API — на
+`http://localhost:8080`. Миграция из `migrations/001_init.sql` автоматически
+применяется при создании нового volume PostgreSQL.
+
+Проверка сервиса:
+
+```bash
+curl http://localhost:8080/health/ready
+```
+
+Регистрация (ключ идемпотентности должен быть UUID):
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 8b537b13-b7ab-4cf3-bdc8-26c506a4191c" \
+  -d '{"email":"student@example.com","password":"change-me-123"}'
+```
+
+Ответ содержит access token, а refresh token устанавливается в cookie. Для
+браузерного клиента запросы `refresh` и `logout` должны отправляться с
+credentials. В production необходимо задать случайный `JWT_SECRET` длиной не
+менее 32 символов, включить `COOKIE_SECURE=true` и завершать TLS на gateway.
+
+### Локальная разработка без Docker
+
+Требуются Go 1.27+ и PostgreSQL 17+:
+
+```bash
+cp .env.example .env
+psql "$DATABASE_URL" -f migrations/001_init.sql
+go mod download
+go test ./...
+go run ./cmd/api
+```
+
+Конфигурация читается из переменных окружения; файл `.env` самим приложением не
+загружается. Полный перечень переменных приведён в
+[`backend/.env.example`](backend/.env.example).
