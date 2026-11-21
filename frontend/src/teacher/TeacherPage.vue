@@ -15,8 +15,11 @@ const classId = ref<string | null>(null)
 const work = ref<Submission | null>(null)
 const scores = ref<Record<string, number | null>>({})
 const dialog = ref<HTMLDialogElement | null>(null)
-const modal = ref<'create' | 'remove'>('create')
+const modal = ref<'create' | 'created' | 'remove'>('create')
 const newClassName = ref('')
+const newClassCode = ref('')
+const copyButton = ref<HTMLButtonElement | null>(null)
+const copyNotice = ref('')
 const classNameError = ref('')
 const removalId = ref('')
 const notice = ref('')
@@ -69,11 +72,12 @@ async function showNewClass() {
   modal.value = 'create'
   newClassName.value = ''
   classNameError.value = ''
+  copyNotice.value = ''
   await nextTick()
   dialog.value?.showModal()
 }
 
-function addClass() {
+async function addClass() {
   const name = newClassName.value.trim().replace(/\s+/g, ' ').toLocaleUpperCase('ru')
   if (!name || data.value.classes.some((item) => item.name === name)) {
     classNameError.value = name ? 'Класс с таким названием уже есть.' : 'Введите название класса.'
@@ -83,17 +87,26 @@ function addClass() {
 
   const inviteCode = createInviteCode(data.value.classes)
   const newClass = { id: inviteCode, name, inviteCode, studentIds: [] }
-  dialog.value?.close()
-  navigate('classes', newClass.id)
-  save({ ...data.value, classes: [...data.value.classes, newClass] }, 'Класс создан.')
+  save({ ...data.value, classes: [...data.value.classes, newClass] }, '')
+  newClassName.value = name
+  newClassCode.value = inviteCode
+  modal.value = 'created'
+  await nextTick()
+  copyButton.value?.focus()
 }
 
 async function copyCode(code: string) {
+  let message: string
   try {
     await navigator.clipboard.writeText(code)
-    notice.value = `Код ${code} скопирован.`
+    message = `Код ${code} скопирован.`
   } catch {
-    notice.value = `Не удалось скопировать. Выделите код ${code} и скопируйте вручную.`
+    message = `Не удалось скопировать. Выделите код ${code} и скопируйте вручную.`
+  }
+  if (dialog.value?.open && modal.value === 'created') {
+    copyNotice.value = message
+  } else {
+    notice.value = message
   }
 }
 
@@ -161,19 +174,24 @@ function saveReview() {
   <a class="skip-link" href="#main">К содержанию</a>
   <header class="site-header">
     <div class="header-content">
-      <span class="wordmark">NIKO.hub</span>
-      <span class="account">Кабинет учителя</span>
+      <div class="header-navigation">
+        <span class="wordmark"><span class="brand-mark" aria-hidden="true"></span>NIKO.hub</span>
+        <button v-if="work" class="button" type="button" @click="navigate(section, classId)">
+          ← К работам на проверку
+        </button>
+        <button v-else-if="selectedClass" class="button" type="button" @click="navigate('classes')">
+          ← Мои классы
+        </button>
+      </div>
+      <span class="account">Учитель <span class="avatar" aria-hidden="true"></span></span>
     </div>
   </header>
 
-  <main id="main" class="page" tabindex="-1">
+  <main id="main" class="page" :class="{ 'review-page': work }" tabindex="-1">
     <p class="status" role="status" :class="{ 'has-message': notice }">{{ notice }}</p>
     <p v-if="warning" class="warning" role="alert">{{ warning }}</p>
 
     <template v-if="work">
-      <button class="button button-plain back-button" type="button" @click="navigate(section, classId)">
-        ← {{ selectedClass ? `К классу ${selectedClass.name}` : 'К работам на проверку' }}
-      </button>
       <h1 id="page-title" tabindex="-1">Проверка работы</h1>
       <p class="subtitle">{{ studentName(work.studentId) }} · {{ className(work.classId) }} класс</p>
 
@@ -220,9 +238,6 @@ function saveReview() {
     </template>
 
     <template v-else-if="selectedClass">
-      <button class="button button-plain back-button" type="button" @click="navigate('classes')">
-        ← Мои классы
-      </button>
       <div class="page-heading">
         <h1 id="page-title" tabindex="-1">{{ selectedClass.name }} класс</h1>
         <div class="invite">
@@ -261,39 +276,41 @@ function saveReview() {
     </template>
 
     <template v-else>
-      <nav class="section-nav" aria-label="Разделы кабинета учителя">
-        <button
-          class="section-link"
-          type="button"
-          :aria-current="section === 'classes' ? 'page' : undefined"
-          @click="navigate('classes')"
-        >
-          Мои классы
+      <div class="section-header">
+        <nav class="section-nav" aria-label="Разделы кабинета учителя">
+          <button
+            class="section-link"
+            type="button"
+            :aria-current="section === 'classes' ? 'page' : undefined"
+            @click="navigate('classes')"
+          >
+            Мои классы
+          </button>
+          <button
+            class="section-link"
+            type="button"
+            :aria-current="section === 'queue' ? 'page' : undefined"
+            @click="navigate('queue')"
+          >
+            На проверку
+          </button>
+        </nav>
+        <button class="button button-primary" type="button" @click="showNewClass">
+          <span aria-hidden="true">+</span> Создать класс
         </button>
-        <button
-          class="section-link"
-          type="button"
-          :aria-current="section === 'queue' ? 'page' : undefined"
-          @click="navigate('queue')"
-        >
-          На проверку
-        </button>
-      </nav>
+      </div>
 
       <template v-if="section === 'classes'">
-        <div class="page-heading">
-          <h1 id="page-title" tabindex="-1">Мои классы</h1>
-          <button class="button button-primary" type="button" @click="showNewClass">Создать класс</button>
-        </div>
-        <div class="table-frame">
+        <h1 id="page-title" class="visually-hidden" tabindex="-1">Мои классы</h1>
+        <div class="table-frame class-overview">
           <table aria-label="Мои классы">
             <thead>
               <tr>
                 <th scope="col">Класс</th>
                 <th scope="col">Ученики</th>
                 <th scope="col">Работы на проверку</th>
+                <th scope="col"><span class="visually-hidden">Действия</span></th>
                 <th scope="col">Код класса</th>
-                <th scope="col">Действия</th>
               </tr>
             </thead>
             <tbody>
@@ -301,6 +318,16 @@ function saveReview() {
                 <th scope="row">{{ schoolClass.name }}</th>
                 <td>{{ schoolClass.studentIds.length }}</td>
                 <td>{{ pending.filter((item) => item.classId === schoolClass.id).length }}</td>
+                <td>
+                  <button
+                    class="button"
+                    type="button"
+                    :aria-label="`Открыть класс ${schoolClass.name}`"
+                    @click="navigate('classes', schoolClass.id)"
+                  >
+                    Открыть класс
+                  </button>
+                </td>
                 <td>
                   <div class="invite">
                     <code>{{ schoolClass.inviteCode }}</code>
@@ -314,23 +341,13 @@ function saveReview() {
                     </button>
                   </div>
                 </td>
-                <td>
-                  <button
-                    class="button"
-                    type="button"
-                    :aria-label="`Открыть класс ${schoolClass.name}`"
-                    @click="navigate('classes', schoolClass.id)"
-                  >
-                    Открыть класс
-                  </button>
-                </td>
               </tr>
             </tbody>
           </table>
         </div>
       </template>
       <template v-else>
-        <h1 id="page-title" tabindex="-1">Работы на проверку</h1>
+        <h1 id="page-title" class="visually-hidden" tabindex="-1">Работы на проверку</h1>
         <div v-if="pending.length" class="table-frame">
           <table aria-label="Работы на проверку">
             <thead>
@@ -381,12 +398,28 @@ function saveReview() {
         :aria-describedby="classNameError ? 'class-name-error' : undefined"
         @input="classNameError = ''"
       />
+      <p class="dialog-hint">После создания класса вы получите код, которым можно поделиться с учениками.</p>
       <p v-if="classNameError" id="class-name-error" class="warning" role="alert">{{ classNameError }}</p>
       <div class="dialog-actions">
         <button class="button" type="button" @click="dialog?.close()">Отмена</button>
         <button class="button button-primary" type="submit">Создать и получить код</button>
       </div>
     </form>
+    <div v-else-if="modal === 'created'">
+      <h2 id="dialog-title">Класс «{{ newClassName }}» создан</h2>
+      <p>Скопируйте код класса для учеников.</p>
+      <div class="invite issued-code">
+        <code>{{ newClassCode }}</code>
+        <button ref="copyButton" class="button button-primary" type="button" @click="copyCode(newClassCode)">
+          Скопировать код
+        </button>
+      </div>
+      <p class="status" role="status" :class="{ 'has-message': copyNotice }">{{ copyNotice }}</p>
+      <p v-if="warning" class="warning" role="alert">{{ warning }}</p>
+      <div class="dialog-actions">
+        <button class="button" type="button" @click="dialog?.close()">Готово</button>
+      </div>
+    </div>
     <form v-else @submit.prevent="removeStudent">
       <h2 id="dialog-title">Удалить ученика из класса?</h2>
       <p>
