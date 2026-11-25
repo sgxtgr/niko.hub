@@ -1,0 +1,2425 @@
+openapi: 3.1.0
+info:
+  title: NIKO.hub API
+  version: 1.0.0
+  description: Контракты по ТЗ НИКО v1.2 для ARCH-01 (#57). Поля JSON используют camelCase, даты передаются в UTC. x-roles
+    перечисляет допустимые роли и дополняется проверкой доступа к конкретному ресурсу.
+servers:
+- url: /api/v1
+paths:
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      operationId: login
+      summary: Войти в систему
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Set-Cookie:
+              description: refresh_token устанавливается с HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth и сроком
+                до 7 суток.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      operationId: refreshAccessToken
+      summary: Обновить пару токенов
+      description: Refresh-токен ротируется при успешном обновлении.
+      security:
+      - refreshCookie: []
+      x-roles:
+      - student
+      - teacher
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Set-Cookie:
+              description: refresh_token устанавливается с HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth и сроком
+                до 7 суток.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: logout
+      summary: Завершить сессию авторизации
+      description: Сервер отзывает сессию авторизации. Клиент удаляет access-токен.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      - teacher
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Запрос выполнен, тело отсутствует.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Set-Cookie:
+              description: Удаляет refresh_token с тем же Path и Max-Age=0.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}:
+    get:
+      tags:
+      - Tests
+      operationId: getTest
+      summary: Получить безопасное представление КИМ
+      description: Без sessionId возвращается текущая опубликованная версия. С sessionId возвращается закреплённая версия.
+        Ответ исключает эталоны и закрытые критерии.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/sessionId'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Test'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/versions/{version_id}/assets/{asset_path}:
+    get:
+      tags:
+      - Tests
+      operationId: getTestAsset
+      summary: Получить опубликованный медиафайл КИМ
+      description: Только файлы, объявленные в ученическом представлении КИМ. Для архивной версии требуется принадлежащая
+        ученику попытка с этой версией.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/version_id'
+      - $ref: '#/components/parameters/asset_path'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/octet-stream:
+              schema:
+                description: Содержимое медиафайла.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/sessions:
+    post:
+      tags:
+      - Tests
+      operationId: startTestSession
+      summary: Начать тестирование
+      description: Выбирается текущая версия КИМ. Новая попытка по тому же тесту возможна после завершения или истечения
+        предыдущей.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartSessionRequest'
+      responses:
+        '201':
+          description: Ресурс создан.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/sessions/{session_id}:
+    get:
+      tags:
+      - Tests
+      operationId: getTestSession
+      summary: Получить состояние своей попытки
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/session_id'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSession'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/sessions/{session_id}/questions/{question_id}/explanation:
+    get:
+      tags:
+      - Tests
+      operationId: getQuestionExplanation
+      summary: Получить эталон краткого ответа и пояснение
+      description: Для владельца попытки. В режиме practice доступно во время попытки, в simulation — после финальной
+        проверки.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/session_id'
+      - $ref: '#/components/parameters/question_id'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Explanation'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/submit:
+    post:
+      tags:
+      - Tests
+      operationId: submitTest
+      summary: Отправить ответы и завершить попытку
+      description: Проверяются принадлежность попытки ученику и версия КИМ. Таймер вызывает ту же операцию, что и отправка
+        вручную. Результат повтора проверяется до проверки состояния попытки. В simulation первая отправка принимается
+        до 15 минут после deadlineAt, чтобы доставить очередь офлайн. Интерфейс блокирует ввод в deadlineAt. После серверного
+        окна приёма новая отправка получает 409.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/events:
+    post:
+      tags:
+      - Tests
+      operationId: submitProctorEvents
+      summary: Принять пакет событий прокторинга
+      description: События относятся к собственной попытке в режиме simulation и передаются асинхронно. ID события позволяет
+        потребителю дедуплицировать запись.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProctorEventBatch'
+      responses:
+        '202':
+          description: Данные приняты в обработку.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProctorEventsAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /submissions/{sub_id}:
+    get:
+      tags:
+      - Tests
+      operationId: getOwnSubmission
+      summary: Получить результат своей работы
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/sub_id'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /recommendations:
+    get:
+      tags:
+      - Recommendations
+      operationId: listRecommendations
+      summary: Получить адаптивную ленту
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /classes:
+    post:
+      tags:
+      - Classes
+      operationId: createClass
+      summary: Создать класс с инвайт-кодом
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClassRequest'
+      responses:
+        '201':
+          description: Ресурс создан.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Class'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags:
+      - Classes
+      operationId: listClasses
+      summary: Получить свои классы
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /classes/join:
+    post:
+      tags:
+      - Classes
+      operationId: joinClass
+      summary: Вступить в класс по инвайт-коду
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinClassRequest'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassMembership'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /classes/{class_id}/students:
+    get:
+      tags:
+      - Classes
+      operationId: listClassStudents
+      summary: Получить текущий состав класса
+      description: Для преподавателя, которому принадлежит класс.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/class_id'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /classes/{class_id}/students/{student_id}:
+    delete:
+      tags:
+      - Classes
+      operationId: removeClassStudent
+      summary: Исключить ученика из класса
+      description: Для владельца класса. История ответов сохраняется. Повторное исключение существующего пользователя
+        из того же класса возвращает 204.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/class_id'
+      - $ref: '#/components/parameters/student_id'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Запрос выполнен, тело отсутствует.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /classes/{class_id}/submissions:
+    get:
+      tags:
+      - Review
+      operationId: listClassSubmissions
+      summary: Получить список работ класса
+      description: Только работы текущих участников для владельца класса.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/class_id'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - submissions
+                - limit
+                - offset
+                - total
+                properties:
+                  submissions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - studentId
+                      - submission
+                      properties:
+                        studentId:
+                          type: string
+                          format: uuid
+                        submission:
+                          $ref: '#/components/schemas/Submission'
+                  limit:
+                    type: integer
+                    minimum: 1
+                  offset:
+                    type: integer
+                    minimum: 0
+                  total:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /classes/{class_id}/stats:
+    get:
+      tags:
+      - Classes
+      operationId: getClassStats
+      summary: Получить статистику класса
+      description: Для владельца класса. Учитываются только текущие участники класса.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/class_id'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassStats'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /submissions/{sub_id}/review:
+    get:
+      tags:
+      - Review
+      operationId: getSubmissionForReview
+      summary: Получить развёрнутые ответы и критерии
+      description: Для учителя, у которого автор работы состоит в классе.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/sub_id'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswersForReview'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /submissions/{sub_id}/events:
+    get:
+      tags:
+      - Review
+      operationId: listSubmissionEvents
+      summary: Получить отчёт о прокторинге
+      description: Для учителя, у которого автор работы состоит в классе.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/sub_id'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - events
+                - limit
+                - offset
+                - total
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProctorEvent'
+                  limit:
+                    type: integer
+                    minimum: 1
+                  offset:
+                    type: integer
+                    minimum: 0
+                  total:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /submissions/{sub_id}/grade:
+    post:
+      tags:
+      - Review
+      operationId: gradeSubmission
+      summary: Выставить баллы по критериям
+      description: Для учителя, у которого автор работы состоит в классе. Баллы сохраняются с пересчётом суммы. Сервер
+        проверяет тип вопроса и максимум каждого критерия по версии КИМ попытки.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - teacher
+      parameters:
+      - $ref: '#/components/parameters/sub_id'
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeRequest'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users:
+    get:
+      tags:
+      - Admin
+      operationId: listUsers
+      summary: Получить список пользователей
+      security:
+      - bearerAuth: []
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/role'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{user_id}/status:
+    patch:
+      tags:
+      - Admin
+      operationId: setUserStatus
+      summary: Задать статус учётной записи
+      description: При деактивации отзываются активные сессии авторизации.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/user_id'
+      - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserStatusRequest'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests:
+    post:
+      tags:
+      - Admin
+      operationId: createTest
+      summary: Импортировать первый пакет КИМ
+      description: Сервер валидирует JSON, проверяет уникальность ID вопросов и критериев и лимит пакета в 2 000 000
+        байт с декодированными медиаданными.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestVersionRequest'
+      responses:
+        '201':
+          description: Ресурс создан.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tests/{test_id}/versions:
+    post:
+      tags:
+      - Admin
+      operationId: publishTestVersion
+      summary: Опубликовать новую версию КИМ
+      description: Создаётся неизменяемая версия объекта в MinIO и переключается текущая версия теста. Активные попытки
+        продолжают использовать ранее закреплённую версию.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/test_id'
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestVersionRequest'
+      responses:
+        '201':
+          description: Ресурс создан.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /chat/tickets:
+    post:
+      tags:
+      - Chat
+      operationId: issueChatTicket
+      summary: Получить билет для WebSocket
+      description: Билет одноразовый и действует 60 секунд. Оркестратор хранит билет и проверяет исходную сессию при
+        подключении.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '201':
+          description: Ресурс создан.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatTicket'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /chat/stream:
+    get:
+      tags:
+      - Chat
+      operationId: upgradeChatStream
+      summary: Установить WebSocket-соединение
+      description: HTTP Upgrade для WSS. Браузер предлагает подпротоколы niko.chat.v1 и ticket.<uuid>. Сервер возвращает
+        только niko.chat.v1. Формат кадров задаётся контрактом ИИ-чата отдельно.
+      security:
+      - chatTicketAuth: []
+      x-roles:
+      - student
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '101':
+          description: Переход на WebSocket.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Upgrade:
+              schema:
+                type: string
+                const: websocket
+            Connection:
+              schema:
+                type: string
+                const: Upgrade
+            Sec-WebSocket-Protocol:
+              schema:
+                type: string
+                const: niko.chat.v1
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      x-protocol: websocket
+  /audit/logs:
+    get:
+      tags:
+      - Audit
+      operationId: listAuditLogs
+      summary: Получить обезличенные системные логи
+      security:
+      - auditAuth: []
+      x-roles:
+      - auditor
+      servers:
+      - url: https://audit.example.invalid/api/v1
+        description: Заменить на адрес отдельного шлюза надзора.
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /audit/openapi.yaml:
+    get:
+      tags:
+      - Audit
+      operationId: getAuditSpecification
+      summary: Получить спецификацию API
+      security:
+      - auditAuth: []
+      x-roles:
+      - auditor
+      servers:
+      - url: https://audit.example.invalid/api/v1
+        description: Заменить на адрес отдельного шлюза надзора.
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/yaml:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /audit/reports/test-summary:
+    get:
+      tags:
+      - Audit
+      operationId: getAuditTestSummary
+      summary: Получить сводку по режимам
+      description: Шлюз читает SQL-витрину audit_test_summary. Группы меньше пяти учеников исключены.
+      security:
+      - auditAuth: []
+      x-roles:
+      - auditor
+      servers:
+      - url: https://audit.example.invalid/api/v1
+        description: Заменить на адрес отдельного шлюза надзора.
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Запрос выполнен.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditTestSummary'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+    chatTicketAuth:
+      type: apiKey
+      in: header
+      name: Sec-WebSocket-Protocol
+      description: Одноразовый билет передаётся как предложенный подпротокол ticket.<uuid> вместе с niko.chat.v1.
+    auditAuth:
+      type: http
+      scheme: bearer
+      description: Отдельный контур аутентификации шлюза надзора. JWT платформы здесь не принимается.
+  headers:
+    XRequestId:
+      description: Идентификатор сквозной трассировки запроса.
+      schema:
+        type: string
+        minLength: 1
+  parameters:
+    XRequestId:
+      name: X-Request-Id
+      in: header
+      schema:
+        type: string
+        minLength: 1
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Один UUID на логическую операцию. Повтор с тем же запросом возвращает сохранённый результат в пределах
+        24 часов.
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    test_id:
+      name: test_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    session_id:
+      name: session_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    version_id:
+      name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    sub_id:
+      name: sub_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    class_id:
+      name: class_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    student_id:
+      name: student_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    user_id:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    question_id:
+      name: question_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    sessionId:
+      name: sessionId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: При наличии возвращается версия КИМ из собственной сессии ученика.
+    asset_path:
+      name: asset_path
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      description: Идентификатор файла, закодированный одним сегментом URL.
+    role:
+      name: role
+      in: query
+      schema:
+        type: string
+        enum:
+        - student
+        - teacher
+        - admin
+  responses:
+    BadRequest:
+      description: Неверный запрос.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 400
+                code:
+                  type: string
+                  enum:
+                  - VALIDATION_ERROR
+                  - MISSING_IDEMPOTENCY_KEY
+    Unauthorized:
+      description: Требуется действительная аутентификация.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 401
+                code:
+                  type: string
+                  enum:
+                  - UNAUTHORIZED_ACCESS
+    Forbidden:
+      description: У роли или пользователя недостаточно прав.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 403
+                code:
+                  type: string
+                  enum:
+                  - INSUFFICIENT_PERMISSIONS
+    NotFound:
+      description: Ресурс не найден.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 404
+                code:
+                  type: string
+                  enum:
+                  - RESOURCE_NOT_FOUND
+    Conflict:
+      description: Конфликт состояния или повторное использование ключа с другим запросом.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 409
+                code:
+                  type: string
+                  enum:
+                  - STATE_CONFLICT
+    Unprocessable:
+      description: Запрос нарушает бизнес-правила.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 422
+                code:
+                  type: string
+                  enum:
+                  - BUSINESS_LOGIC_VIOLATION
+    RateLimited:
+      description: Превышен лимит запросов.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+        Retry-After:
+          description: Сколько секунд подождать перед повтором.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 429
+                code:
+                  type: string
+                  enum:
+                  - TOO_MANY_REQUESTS
+    InternalError:
+      description: Внутренняя ошибка.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 500
+                code:
+                  type: string
+                  enum:
+                  - INTERNAL_SERVER_ERROR
+    InvalidRequest:
+      description: Ошибка валидации запроса.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                status:
+                  type: integer
+                  const: 400
+                code:
+                  type: string
+                  const: VALIDATION_ERROR
+  schemas:
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - code
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+          minLength: 1
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        code:
+          type: string
+          minLength: 1
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+                minLength: 1
+              message:
+                type: string
+                minLength: 1
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+    User:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - email
+      - displayName
+      - role
+      - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          minLength: 1
+        role:
+          type: string
+          enum:
+          - student
+          - teacher
+          - admin
+        isActive:
+          type: boolean
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - accessToken
+      - expiresIn
+      - user
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+        expiresIn:
+          type: integer
+          const: 1800
+        user:
+          $ref: '#/components/schemas/User'
+    UserStatusRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - isActive
+      properties:
+        isActive:
+          type: boolean
+    UserPage:
+      type: object
+      additionalProperties: false
+      required:
+      - users
+      - limit
+      - offset
+      - total
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    Asset:
+      type: object
+      additionalProperties: false
+      required:
+      - path
+      - contentType
+      - data
+      properties:
+        path:
+          type: string
+          minLength: 1
+        contentType:
+          type: string
+          minLength: 1
+        data:
+          type: string
+          contentEncoding: base64
+          description: Данные файла в Base64. Сервер проверяет кодировку и размер после декодирования.
+    Criterion:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - label
+      - maxScore
+      properties:
+        id:
+          type: string
+          minLength: 1
+        label:
+          type: string
+          minLength: 1
+        maxScore:
+          type: integer
+          minimum: 0
+    Question:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - prompt
+      - topic
+      - maxScore
+      properties:
+        id:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum:
+          - short
+          - extended
+        prompt:
+          type: string
+          minLength: 1
+        topic:
+          type: string
+          minLength: 1
+        maxScore:
+          type: integer
+          minimum: 0
+        assetPaths:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    ManifestQuestion:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - id
+        - type
+        - prompt
+        - topic
+        - maxScore
+        - correctAnswer
+        - explanation
+        properties:
+          id:
+            type: string
+            minLength: 1
+          type:
+            type: string
+            const: short
+          prompt:
+            type: string
+            minLength: 1
+          topic:
+            type: string
+            minLength: 1
+          maxScore:
+            type: integer
+            minimum: 0
+          assetPaths:
+            type: array
+            items:
+              type: string
+              minLength: 1
+          correctAnswer:
+            type: string
+            minLength: 1
+          explanation:
+            type: string
+            minLength: 1
+      - type: object
+        additionalProperties: false
+        required:
+        - id
+        - type
+        - prompt
+        - topic
+        - maxScore
+        - criteria
+        properties:
+          id:
+            type: string
+            minLength: 1
+          type:
+            type: string
+            const: extended
+          prompt:
+            type: string
+            minLength: 1
+          topic:
+            type: string
+            minLength: 1
+          maxScore:
+            type: integer
+            minimum: 0
+          assetPaths:
+            type: array
+            items:
+              type: string
+              minLength: 1
+          criteria:
+            type: array
+            items:
+              $ref: '#/components/schemas/Criterion'
+            minItems: 1
+    ChatTicket:
+      type: object
+      additionalProperties: false
+      required:
+      - ticket
+      - expiresAt
+      properties:
+        ticket:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+    TestVersionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - durationSeconds
+      - questions
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        durationSeconds:
+          type: integer
+          minimum: 1
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManifestQuestion'
+          minItems: 1
+        assets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Asset'
+    TestVersion:
+      type: object
+      additionalProperties: false
+      required:
+      - testId
+      - versionId
+      - versionNumber
+      properties:
+        testId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          minimum: 1
+    Test:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - versionId
+      - title
+      - questions
+      properties:
+        id:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+          minItems: 1
+        assets:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - path
+            - contentType
+            - url
+            properties:
+              path:
+                type: string
+                minLength: 1
+              contentType:
+                type: string
+                minLength: 1
+              url:
+                type: string
+                format: uri-reference
+          description: Разрешённые к выдаче материалы. URL ведёт через авторизованный Core API.
+    StartSessionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - mode
+      properties:
+        mode:
+          type: string
+          enum:
+          - practice
+          - simulation
+    TestSession:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - testId
+      - versionId
+      - mode
+      - status
+      - startedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        testId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+          - practice
+          - simulation
+        status:
+          type: string
+          enum:
+          - active
+          - submitted
+          - expired
+        startedAt:
+          type: string
+          format: date-time
+        deadlineAt:
+          type: string
+          format: date-time
+          description: Присутствует в режиме simulation.
+    Explanation:
+      type: object
+      additionalProperties: false
+      required:
+      - questionId
+      - correctAnswer
+      - explanation
+      properties:
+        questionId:
+          type: string
+          minLength: 1
+        correctAnswer:
+          type: string
+          minLength: 1
+        explanation:
+          type: string
+          minLength: 1
+    Answer:
+      type: object
+      additionalProperties: false
+      required:
+      - questionId
+      - value
+      properties:
+        questionId:
+          type: string
+          minLength: 1
+        value:
+          type: string
+    SubmitRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - sessionId
+      - answers
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Answer'
+          description: Не более одного ответа на вопрос. Пустой массив допустим.
+    ProctorEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - occurredAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - visibility_hidden
+          - blur
+          - clipboard_blocked
+          - heartbeat
+        occurredAt:
+          type: string
+          format: date-time
+    ProctorEventBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - sessionId
+      - events
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProctorEvent'
+          minItems: 1
+    ProctorEventsAccepted:
+      type: object
+      additionalProperties: false
+      required:
+      - accepted
+      properties:
+        accepted:
+          type: integer
+          minimum: 0
+    Submission:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - sessionId
+      - submittedAt
+      - score
+      - gradingStatus
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        submittedAt:
+          type: string
+          format: date-time
+        score:
+          type: integer
+          minimum: 0
+        gradingStatus:
+          type: string
+          enum:
+          - pending_review
+          - graded
+    AnswersForReview:
+      type: object
+      additionalProperties: false
+      required:
+      - submissionId
+      - answers
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        answers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - questionId
+            - value
+            - criteria
+            properties:
+              questionId:
+                type: string
+                minLength: 1
+              value:
+                type: string
+              criteria:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Criterion'
+                minItems: 1
+    GradeRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - grades
+      properties:
+        grades:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - questionId
+            - criterionId
+            - score
+            properties:
+              questionId:
+                type: string
+                minLength: 1
+              criterionId:
+                type: string
+                minLength: 1
+              score:
+                type: integer
+                minimum: 0
+          minItems: 1
+          description: Каждая пара questionId и criterionId может встречаться один раз.
+    CreateClassRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    Class:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - inviteCode
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        inviteCode:
+          type: string
+          pattern: ^[A-Z0-9]{8,32}$
+    ClassPage:
+      type: object
+      additionalProperties: false
+      required:
+      - classes
+      - limit
+      - offset
+      - total
+      properties:
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Class'
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    JoinClassRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - inviteCode
+      properties:
+        inviteCode:
+          type: string
+          pattern: ^[A-Z0-9]{8,32}$
+    ClassMembership:
+      type: object
+      additionalProperties: false
+      required:
+      - classId
+      - joinedAt
+      properties:
+        classId:
+          type: string
+          format: uuid
+        joinedAt:
+          type: string
+          format: date-time
+    StudentPage:
+      type: object
+      additionalProperties: false
+      required:
+      - students
+      - limit
+      - offset
+      - total
+      properties:
+        students:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - id
+            - displayName
+            - joinedAt
+            properties:
+              id:
+                type: string
+                format: uuid
+              displayName:
+                type: string
+                minLength: 1
+              joinedAt:
+                type: string
+                format: date-time
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    ClassStats:
+      type: object
+      additionalProperties: false
+      required:
+      - classId
+      - studentCount
+      - averageScore
+      - topics
+      properties:
+        classId:
+          type: string
+          format: uuid
+        studentCount:
+          type: integer
+          minimum: 0
+        averageScore:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        topics:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - averageScore
+            properties:
+              name:
+                type: string
+                minLength: 1
+              averageScore:
+                type: number
+                minimum: 0
+    RecommendationPage:
+      type: object
+      additionalProperties: false
+      required:
+      - recommendations
+      - limit
+      - offset
+      - total
+      properties:
+        recommendations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - testId
+            - versionId
+            - questionId
+            - topic
+            properties:
+              testId:
+                type: string
+                format: uuid
+              versionId:
+                type: string
+                format: uuid
+              questionId:
+                type: string
+                minLength: 1
+              topic:
+                type: string
+                minLength: 1
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    AuditLogPage:
+      type: object
+      additionalProperties: false
+      required:
+      - logs
+      - limit
+      - offset
+      - total
+      properties:
+        logs:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - occurredAt
+            - service
+            - code
+            - requestId
+            properties:
+              occurredAt:
+                type: string
+                format: date-time
+              service:
+                type: string
+                minLength: 1
+              code:
+                type: string
+                minLength: 1
+              requestId:
+                type: string
+                minLength: 1
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    AuditTestSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - mode
+            - submissionCount
+            - studentCount
+            properties:
+              mode:
+                type: string
+                enum:
+                - practice
+                - simulation
+              submissionCount:
+                type: integer
+                minimum: 0
+              studentCount:
+                type: integer
+                minimum: 0
