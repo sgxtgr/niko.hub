@@ -90,7 +90,7 @@ def generate(*, students: int = 100, teachers: int = 8, classes: int = 10,
         session_id = _uuid(rng)
         earned = 0
         for number in range(1, count + 1):
-            topic = rng.choice(TOPICS[area])
+            topic = TOPICS[area][(number - 1) % len(TOPICS[area])]  # fixed for one KIM version
             p = max(.03, min(.97, skills[sid][topic] + rng.gauss(0, .06)))
             awarded = int(rng.random() < p)
             earned += awarded
