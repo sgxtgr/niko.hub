@@ -98,19 +98,27 @@ func canonicalJSON(value any) []byte {
 	switch typed := value.(type) {
 	case []any:
 		values := make([]string, len(typed))
-		for i, item := range typed { values[i] = string(canonicalJSON(item)) }
+		for i, item := range typed {
+			values[i] = string(canonicalJSON(item))
+		}
 		sort.Strings(values)
 		return []byte("[" + strings.Join(values, ",") + "]")
 	case map[string]any:
 		keys := make([]string, 0, len(typed))
-		for key := range typed { keys = append(keys, key) }
+		for key := range typed {
+			keys = append(keys, key)
+		}
 		sort.Strings(keys)
 		var b strings.Builder
 		b.WriteByte('{')
 		for i, key := range keys {
-			if i > 0 { b.WriteByte(',') }
+			if i > 0 {
+				b.WriteByte(',')
+			}
 			keyJSON, _ := json.Marshal(key)
-			b.Write(keyJSON); b.WriteByte(':'); b.Write(canonicalJSON(typed[key]))
+			b.Write(keyJSON)
+			b.WriteByte(':')
+			b.Write(canonicalJSON(typed[key]))
 		}
 		b.WriteByte('}')
 		return []byte(b.String())

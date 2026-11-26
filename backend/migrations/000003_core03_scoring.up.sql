@@ -10,7 +10,13 @@ LANGUAGE plpgsql AS $$
 DECLARE
     target uuid;
 BEGIN
-    target := CASE WHEN TG_TABLE_NAME = 'submissions' THEN NEW.id ELSE NEW.submission_id END;
+    IF TG_OP = 'DELETE' THEN
+        target := OLD.submission_id;
+    ELSIF TG_TABLE_NAME = 'submissions' THEN
+        target := NEW.id;
+    ELSE
+        target := NEW.submission_id;
+    END IF;
     UPDATE submissions AS sub
     SET primary_score = COALESCE((SELECT sum(auto_score) FROM submission_answers WHERE submission_id = target), 0)
         + COALESCE((SELECT sum(score) FROM answer_grades WHERE submission_id = target), 0),

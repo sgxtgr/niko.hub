@@ -102,6 +102,10 @@ func (s *Session) Submit(now time.Time) error {
 	return nil
 }
 
-func (s *Session) Stop(now time.Time) error { return s.Submit(now) }
+func (s *Session) Stop(now time.Time) error {
+	return s.Submit(now)
+}
 
-func timePtr(value time.Time) *time.Time { return &value }
+func timePtr(value time.Time) *time.Time {
+	return &value
+}
