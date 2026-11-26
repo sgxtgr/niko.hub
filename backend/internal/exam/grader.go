@@ -26,9 +26,9 @@ type Grading struct {
 }
 
 type Result struct {
-	PrimaryScore int    `json:"primaryScore"`
-	MaximumScore int    `json:"maximumScore"`
-	Status       string `json:"status"`
+	PrimaryScore int            `json:"primaryScore"`
+	MaximumScore int            `json:"maximumScore"`
+	Status       string         `json:"status"`
 	ByQuestion   map[string]int `json:"byQuestion"`
 }
 
