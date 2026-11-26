@@ -9,9 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func NewRouter(handler *Handler, tokens *auth.TokenManager, trustedProxies, allowedOrigins []string) (*gin.Engine, error) {
+func NewRouter(handler *Handler, tokens *auth.TokenManager, trustedProxies, allowedOrigins []string, core04 *Core04) (*gin.Engine, error) {
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()
+	router.UseRawPath = true
 	if err := router.SetTrustedProxies(trustedProxies); err != nil {
 		return nil, err
 	}
@@ -41,6 +42,9 @@ func NewRouter(handler *Handler, tokens *auth.TokenManager, trustedProxies, allo
 	protected.Use(Authenticate(tokens))
 	protected.GET("/me", handler.Me)
 	protected.GET("/admin/probe", RequireRoles(domain.RoleAdmin), handler.AdminProbe)
+	if core04 != nil {
+		core04.mount(protected)
+	}
 
 	return router, nil
 }

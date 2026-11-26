@@ -12,7 +12,9 @@ import (
 
 	"niko-hub/core-service/internal/auth"
 	"niko-hub/core-service/internal/config"
+	"niko-hub/core-service/internal/eventbus"
 	"niko-hub/core-service/internal/httpapi"
+	"niko-hub/core-service/internal/kim"
 	"niko-hub/core-service/internal/store"
 )
 
@@ -38,12 +40,32 @@ func run(logger *slog.Logger) error {
 	}
 	defer database.Close()
 
+	var materials *kim.Reader
+	if cfg.MinIOEndpoint != "" {
+		objects, err := kim.NewMinIO(cfg.MinIOEndpoint, cfg.MinIOBucket, cfg.MinIOAccessKey, cfg.MinIOSecretKey, cfg.MinIOSecure)
+		if err != nil {
+			return err
+		}
+		materials = kim.NewReader(objects)
+	}
 	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTIssuer, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	authService := auth.NewService(database, tokens)
 	handler := httpapi.NewHandler(authService, database, database, cfg.CookieSecure)
-	router, err := httpapi.NewRouter(handler, tokens, cfg.TrustedProxies, cfg.AllowedOrigins)
+	router, err := httpapi.NewRouter(handler, tokens, cfg.TrustedProxies, cfg.AllowedOrigins, httpapi.NewCore04(database, materials))
 	if err != nil {
 		return err
+	}
+	if len(cfg.KafkaBrokers) > 0 {
+		workerCtx, cancelWorkers := context.WithCancel(context.Background())
+		workersDone := make(chan struct{})
+		go func() {
+			defer close(workersDone)
+			eventbus.Run(workerCtx, database, cfg.KafkaBrokers, cfg.KafkaGroup, logger)
+		}()
+		defer func() {
+			cancelWorkers()
+			<-workersDone
+		}()
 	}
 
 	server := &http.Server{

@@ -2079,6 +2079,7 @@ components:
           items:
             $ref: '#/components/schemas/ProctorEvent'
           minItems: 1
+          maxItems: 250
     ProctorEventsAccepted:
       type: object
       additionalProperties: false

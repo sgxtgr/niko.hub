@@ -42,7 +42,7 @@ func TestRegistrationAndLoginContract(t *testing.T) {
 	repository := &testAuthRepository{}
 	tokens := auth.NewTokenManager("a-secret-that-is-at-least-32-characters", "test", 30*time.Minute, 168*time.Hour)
 	handler := NewHandler(auth.NewService(repository, tokens), repository, nil, true)
-	router, err := NewRouter(handler, tokens, nil, nil)
+	router, err := NewRouter(handler, tokens, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
