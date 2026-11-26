@@ -1,6 +1,5 @@
 <template>
   <div class="login-page">
-    <!-- Логотип в левом верхнем углу (возврат на лендинг) -->
     <button class="top-logo-btn" title="На главную" @click="router.push('/')">
       <div class="logo-ring">
         <div class="logo-inner"></div>
@@ -8,29 +7,25 @@
       </div>
     </button>
 
-    <!-- Полупрозрачный 3D-декор на фоне -->
     <div class="bg-torus" aria-hidden="true"></div>
 
-    <!-- Карточка входа -->
     <form class="login-card" @submit.prevent="handleSubmit" novalidate>
       <h1 class="card-title">Вход</h1>
 
-      <!-- Поле Логин -->
       <div class="field-group">
-        <label for="login-input" class="field-label">Логин</label>
+        <label for="login-input" class="field-label">Email</label>
         <div class="input-wrapper" :class="{ error: loginError }">
           <input
             id="login-input"
             v-model="login"
-            type="text"
-            placeholder="Введите логин"
+            type="email"
+            placeholder="Введите email (например, student@niko.local)"
             autocomplete="username"
             @input="clearErrors"
           />
         </div>
       </div>
 
-      <!-- Поле Пароль -->
       <div class="field-group">
         <label for="password-input" class="field-label">Пароль</label>
         <div class="input-wrapper" :class="{ error: passwordError }">
@@ -48,7 +43,6 @@
             :title="showPassword ? 'Скрыть пароль' : 'Показать пароль'"
             @click="showPassword = !showPassword"
           >
-            <!-- Глаз открыт / перечёркнут -->
             <svg
               v-if="!showPassword"
               width="20"
@@ -78,13 +72,11 @@
         </div>
       </div>
 
-      <!-- Плашка ошибки -->
       <div v-if="errorMessage" class="error-banner">
         <span class="error-cross">✕</span>
         <span>{{ errorMessage }}</span>
       </div>
 
-      <!-- Кнопка Войти -->
       <div class="submit-row">
         <button type="submit" class="btn-submit" :disabled="isLoading">
           <span>{{ isLoading ? 'Вход...' : 'Войти' }}</span>
@@ -98,6 +90,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { apiClient } from '../api/client'
+import { ApiError } from '../api/types'
 
 const router = useRouter()
 
@@ -110,27 +104,18 @@ const loginError = ref(false)
 const passwordError = ref(false)
 const errorMessage = ref('')
 
-// Временные тестовые аккаунты (позже заменим на apiClient.post('/auth/login'))
-const MOCK_USERS: Record<string, string> = {
-  kriper2004: 'secure_password',
-  stud1: '1234',
-  teach1: '1234',
-  admin1: '1234'
-}
-
 function clearErrors() {
   loginError.value = false
   passwordError.value = false
   errorMessage.value = ''
 }
 
-function handleSubmit() {
+async function handleSubmit() {
   clearErrors()
 
   const trimmedLogin = login.value.trim()
   const trimmedPassword = password.value.trim()
 
-  // Валидация пустых полей
   if (!trimmedLogin && !trimmedPassword) {
     loginError.value = true
     passwordError.value = true
@@ -150,23 +135,39 @@ function handleSubmit() {
     return
   }
 
-  // Проверка учётных данных
-  if (MOCK_USERS[trimmedLogin] !== trimmedPassword) {
+  isLoading.value = true
+  try {
+    const { data } = await apiClient.post('/auth/login', {
+      email: trimmedLogin,
+      password: trimmedPassword
+    })
+
+    localStorage.setItem('niko_access_token', data.accessToken)
+    localStorage.setItem('niko_user_login', data.user?.email || trimmedLogin)
+    if (data.user) {
+      localStorage.setItem('niko_user', JSON.stringify(data.user))
+    }
+
+    const role = data.user?.role
+    if (role === 'teacher') {
+      router.push('/teacher')
+    } else if (role === 'admin') {
+      router.push('/admin')
+    } else {
+      router.push('/student')
+    }
+  } catch (err) {
     loginError.value = true
     passwordError.value = true
-    errorMessage.value = 'Неправильный логин или пароль'
-    return
-  }
-
-  // Успешный вход и роутинг по роли
-  localStorage.setItem('niko_user_login', trimmedLogin)
-
-  if (trimmedLogin === 'teach1') {
-    router.push('/teacher')
-  } else if (trimmedLogin === 'admin1') {
-    router.push('/admin')
-  } else {
-    router.push('/student')
+    if (err instanceof ApiError && err.status === 401) {
+      errorMessage.value = 'Неправильный логин или пароль'
+    } else if (err instanceof Error) {
+      errorMessage.value = err.message
+    } else {
+      errorMessage.value = 'Ошибка авторизации'
+    }
+  } finally {
+    isLoading.value = false
   }
 }
 </script>
@@ -185,7 +186,6 @@ function handleSubmit() {
   overflow: hidden;
 }
 
-/* Логотип сверху слева */
 .top-logo-btn {
   position: absolute;
   top: 20px;
@@ -227,7 +227,6 @@ function handleSubmit() {
   transform: rotate(45deg);
 }
 
-/* Полупрозрачное 3D-кольцо на фоне */
 .bg-torus {
   position: absolute;
   width: 560px;
@@ -242,7 +241,6 @@ function handleSubmit() {
   pointer-events: none;
 }
 
-/* Карточка формы */
 .login-card {
   position: relative;
   z-index: 5;
@@ -319,7 +317,6 @@ function handleSubmit() {
   padding: 4px;
 }
 
-/* Плашка ошибки */
 .error-banner {
   display: flex;
   align-items: center;
@@ -338,7 +335,6 @@ function handleSubmit() {
   font-weight: 700;
 }
 
-/* Кнопка Войти */
 .submit-row {
   display: flex;
   justify-content: flex-end;
