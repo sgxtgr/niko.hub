@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: NIKO.hub API (Standby)
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      responses:
+        '200':
+          description: OK
