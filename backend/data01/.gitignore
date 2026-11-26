@@ -1,0 +1,14 @@
+# Local generated datasets and Python cache
+output/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+output_pg/
+
+output_pg_*/
+deployment/
+benchmark_*.txt
+benchmark_medium_results.txt
