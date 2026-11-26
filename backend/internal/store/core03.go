@@ -73,9 +73,9 @@ func (p *Postgres) StartTestSession(ctx context.Context, student, test, key uuid
 func (p *Postgres) SubmitTest(ctx context.Context, student, test, key, session uuid.UUID, answers []domain.SubmittedAnswer, score int, gradingStatus string) (domain.Submission, error) {
 	return idempotent(ctx, p.pool, student, "submitTest", key, struct {
 		Test, Session uuid.UUID
-		Answers []domain.SubmittedAnswer
-		Score int
-		Status string
+		Answers       []domain.SubmittedAnswer
+		Score         int
+		Status        string
 	}{test, session, answers, score, gradingStatus}, http.StatusOK, func(tx pgx.Tx) (domain.Submission, error) {
 		var status, mode string
 		var deadline *time.Time
@@ -124,7 +124,7 @@ func (p *Postgres) SubmitTest(ctx context.Context, student, test, key, session u
 func (p *Postgres) GradeSubmission(ctx context.Context, teacher, key, submission uuid.UUID, grades []domain.Grade) (domain.Submission, error) {
 	return idempotent(ctx, p.pool, teacher, "gradeSubmission", key, struct {
 		Submission uuid.UUID
-		Grades []domain.Grade
+		Grades     []domain.Grade
 	}{submission, grades}, http.StatusOK, func(tx pgx.Tx) (domain.Submission, error) {
 		var student uuid.UUID
 		err := tx.QueryRow(ctx, `SELECT s.student_id FROM submissions sub JOIN test_sessions s ON s.id=sub.session_id

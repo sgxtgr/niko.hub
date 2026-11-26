@@ -90,8 +90,8 @@ func (h *Core03) submitTest(c *gin.Context) {
 		return
 	}
 	var request struct {
-		SessionID uuid.UUID              `json:"sessionId"`
-		Answers   []submitAnswerRequest  `json:"answers"`
+		SessionID uuid.UUID             `json:"sessionId"`
+		Answers   []submitAnswerRequest `json:"answers"`
 	}
 	if !readJSON(c, &request) || request.SessionID == uuid.Nil {
 		badInput(c, "sessionId and answers are required")

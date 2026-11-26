@@ -7,12 +7,12 @@ import (
 )
 
 type TestSession struct {
-	ID        uuid.UUID  `json:"id"`
-	TestID    uuid.UUID  `json:"testId"`
-	VersionID uuid.UUID  `json:"versionId"`
-	Mode      string     `json:"mode"`
-	Status    string     `json:"status"`
-	StartedAt time.Time  `json:"startedAt"`
+	ID         uuid.UUID  `json:"id"`
+	TestID     uuid.UUID  `json:"testId"`
+	VersionID  uuid.UUID  `json:"versionId"`
+	Mode       string     `json:"mode"`
+	Status     string     `json:"status"`
+	StartedAt  time.Time  `json:"startedAt"`
 	DeadlineAt *time.Time `json:"deadlineAt,omitempty"`
 }
 
@@ -32,14 +32,14 @@ type Submission struct {
 }
 
 type Grade struct {
-	QuestionID string `json:"questionId"`
+	QuestionID  string `json:"questionId"`
 	CriterionID string `json:"criterionId"`
-	Score      int `json:"score"`
+	Score       int    `json:"score"`
 }
 
 type ClassStats struct {
-	ClassID     uuid.UUID `json:"classId"`
-	StudentCount int      `json:"studentCount"`
-	AverageScore float64  `json:"averageScore"`
-	Topics      []any     `json:"topics"`
+	ClassID      uuid.UUID `json:"classId"`
+	StudentCount int       `json:"studentCount"`
+	AverageScore float64   `json:"averageScore"`
+	Topics       []any     `json:"topics"`
 }
