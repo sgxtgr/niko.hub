@@ -1,5 +1,15 @@
 import { createApp } from 'vue'
-import TeacherPage from './teacher/TeacherPage.vue'
-import './teacher/teacher.css'
+import { createPinia } from 'pinia'
+import './style.css'
+import App from './App.vue'
+import router from './router'
+import { initAnswerSyncListeners } from './api/answerSync'
 
-createApp(TeacherPage).mount('#app')
+const app = createApp(App)
+
+app.use(createPinia())
+app.use(router)
+
+initAnswerSyncListeners()
+
+app.mount('#app')
