@@ -25,7 +25,7 @@ load_dotenv()
 # Среда (значения приходят из окружения, см. .env.example)
 # ---------------------------------------------------------------------------
 
-BASE_URL: str = os.getenv("NIKO_BASE_URL", "http://localhost:8000")
+BASE_URL: str = os.getenv("NIKO_BASE_URL", "http://localhost:8080")
 DB_URL: str = os.getenv("NIKO_DB_URL", "")
 
 # Учётные записи тестовых пользователей по ролям.
