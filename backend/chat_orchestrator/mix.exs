@@ -15,9 +15,9 @@ defmodule ChatOrchestrator.MixProject do
 
   def application do
     [
-      extra_applications: [:logger],
+      extra_applications: [:logger, :crypto, :inets, :ssl],
       mod: {ChatOrchestrator.Application, []},
-      env: [dev_ws: Mix.env() == :dev, port: if(Mix.env() == :test, do: 0, else: 4001)]
+      env: [port: if(Mix.env() == :test, do: 0, else: 4000)]
     ]
   end
 end
