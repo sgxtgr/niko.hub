@@ -23,6 +23,13 @@ type Config struct {
 	TrustedProxies  []string
 	AllowedOrigins  []string
 	ShutdownTimeout time.Duration
+	MinIOEndpoint   string
+	MinIOBucket     string
+	MinIOAccessKey  string
+	MinIOSecretKey  string
+	MinIOSecure     bool
+	KafkaBrokers    []string
+	KafkaGroup      string
 }
 
 func Load() (Config, error) {
@@ -35,6 +42,12 @@ func Load() (Config, error) {
 		AccessTokenTTL:  30 * time.Minute,
 		RefreshTokenTTL: maxRefreshTokenTTL,
 		ShutdownTimeout: 10 * time.Second,
+		MinIOEndpoint:   strings.TrimSpace(os.Getenv("MINIO_ENDPOINT")),
+		MinIOBucket:     env("MINIO_BUCKET", "synthetic-kim"),
+		MinIOAccessKey:  os.Getenv("MINIO_ACCESS_KEY"),
+		MinIOSecretKey:  os.Getenv("MINIO_SECRET_KEY"),
+		KafkaBrokers:    commaSeparated(os.Getenv("KAFKA_BROKERS")),
+		KafkaGroup:      env("KAFKA_PROCTOR_GROUP", "niko-core-proctoring"),
 	}
 
 	var err error
@@ -49,6 +62,12 @@ func Load() (Config, error) {
 	}
 	if cfg.CookieSecure, err = boolean("COOKIE_SECURE", cfg.Environment == "production"); err != nil {
 		return Config{}, err
+	}
+	if cfg.MinIOSecure, err = boolean("MINIO_SECURE", cfg.Environment == "production"); err != nil {
+		return Config{}, err
+	}
+	if cfg.MinIOEndpoint != "" && (cfg.MinIOAccessKey == "" || cfg.MinIOSecretKey == "") {
+		return Config{}, errors.New("MINIO_ACCESS_KEY and MINIO_SECRET_KEY are required with MINIO_ENDPOINT")
 	}
 	cfg.TrustedProxies = commaSeparated(os.Getenv("TRUSTED_PROXIES"))
 	cfg.AllowedOrigins = commaSeparated(os.Getenv("CORS_ALLOWED_ORIGINS"))

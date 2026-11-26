@@ -80,9 +80,9 @@
 ## 🚀 Core backend
 
 В репозитории находится первый backend-инкремент: Core-сервис на Go с PostgreSQL,
-JWT-аутентификацией и RBAC. Общая схема БД и контракт
-[`docs/openapi.yaml`](https://github.com/sgxtgr/niko.hub/blob/feature/57-arch-01/docs/openapi.yaml)
-поддерживаются в [ARCH-01 (PR #80)](https://github.com/sgxtgr/niko.hub/pull/80).
+JWT-аутентификацией и RBAC. Общая схема БД и
+[контракт OpenAPI](docs/openapi.yaml) основаны на
+[ARCH-01 (PR #80)](https://github.com/sgxtgr/niko.hub/pull/80).
 
 ### Что реализовано
 
@@ -102,37 +102,23 @@ JWT-аутентификацией и RBAC. Общая схема БД и кон
 
 ### Подготовка схемы БД
 
-По умолчанию запуск использует `backend/migrations/000001_initial_schema.up.sql`
-из ARCH-01. Пока PR #80 открыт, можно взять схему из отдельного checkout.
-В корне репозитория выполните:
-
-```bash
-git fetch origin refs/pull/80/head
-git worktree add --detach ../niko-hub-arch FETCH_HEAD
-```
-
-В терминале, в котором будете запускать сервис, выполните:
-
-```bash
-cd backend
-export CORE_SCHEMA_FILE=../../niko-hub-arch/backend/migrations/000001_initial_schema.up.sql
-```
+Для новой базы применяются миграции ARCH-01 и CORE-04 из `backend/migrations`.
+Порядок обновления существующей базы и запуск с MinIO и Kafka описаны в
+[инструкции CORE-04](docs/core-04.md).
 
 ### Запуск через Docker Compose
 
-Выполните в папке `backend`:
+Для запуска с MinIO, Kafka и API Gateway выполните из корня репозитория:
 
 ```bash
 docker compose up --build
 ```
 
-PostgreSQL будет доступен на `localhost:5432`, API — на
-`http://localhost:8080`. Миграция ARCH-01 автоматически применяется только
-при инициализации пустой базы PostgreSQL. Для отдельного запуска с новой схемой
-используйте другой проект Compose, например `docker compose -p niko-arch up --build`,
-предварительно остановив старый запуск, чтобы освободить порты.
+Gateway проксирует API на `http://localhost/api/v1/`. Для запуска только API и
+PostgreSQL выполните ту же команду из папки `backend`. В этом режиме API
+доступен на `http://localhost:8080`.
 
-Проверка сервиса:
+Проверка сервиса при запуске из `backend`:
 
 ```bash
 curl http://localhost:8080/health/ready
@@ -162,6 +148,7 @@ set -a
 . ./.env
 set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "${CORE_SCHEMA_FILE:-migrations/000001_initial_schema.up.sql}"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/000002_core04_outbox.up.sql
 go mod download
 go test ./...
 go run ./cmd/api
