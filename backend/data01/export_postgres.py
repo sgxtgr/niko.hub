@@ -57,7 +57,7 @@ def _manifest(area: str, count: int, test_id: str, version_id: str) -> dict:
     }
 
 
-def build_export(legacy: dict[str, pd.DataFrame], *, seed: int, reference_date: str
+def build_export(legacy: dict[str, pd.DataFrame], *, seed: int, reference_date: str, demo: bool = False
                  ) -> tuple[dict[str, pd.DataFrame], dict[str, bytes], pd.DataFrame]:
     """Transform one deterministic legacy dataset into normalized DB fixture CSVs.
 
@@ -122,6 +122,9 @@ def build_export(legacy: dict[str, pd.DataFrame], *, seed: int, reference_date: 
         version_id = _id(seed, f"version:{area}:{count}:1")
         by_type[(area, count)] = test_id, version_id
         manifest = _manifest(area, count, test_id, version_id)
+        if demo:
+            for question in manifest["questions"]:
+                question.update(correctAnswer="1", explanation="Synthetic fixture: expected value is 1.")
         encoded = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
         if len(encoded) > 2_000_000:
             raise ValueError("synthetic KIM exceeds 2 MB")
@@ -167,6 +170,11 @@ def build_export(legacy: dict[str, pd.DataFrame], *, seed: int, reference_date: 
                             "value": "1" if int(attempt.earned_points) else "0",
                             "answer_type": "short", "auto_score": int(attempt.earned_points)})
 
+    if demo:
+        from demo_fixture import add_demo
+        add_demo(seed, anchor, users, cls, membership, tests, versions,
+                 sess, submissions, answers, catalog, manifests)
+
     rows = {
         "users": users,
         "classes": cls,
@@ -179,6 +187,8 @@ def build_export(legacy: dict[str, pd.DataFrame], *, seed: int, reference_date: 
     }
     frames = {name: pd.DataFrame(rows[name], columns=columns)
               for name, columns in TABLE_COLUMNS.items()}
+    if demo:
+        frames["submission_answers"]["auto_score"] = frames["submission_answers"]["auto_score"].astype("Int64")
     return frames, manifests, pd.DataFrame(catalog, columns=CATALOG_COLUMNS)
 
 
@@ -208,10 +218,11 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--reference-date", default="2026-11-20")
     parser.add_argument("--output", type=Path, default=Path("output_pg"))
+    parser.add_argument("--demo", action="store_true", help="Enable isolated demo accounts and FR-10 fixture")
     args = parser.parse_args()
     legacy = generate(students=args.students, teachers=args.teachers, classes=args.classes,
                       sessions=args.sessions, seed=args.seed, reference_date=args.reference_date)
-    frames, manifests, catalog = build_export(legacy, seed=args.seed, reference_date=args.reference_date)
+    frames, manifests, catalog = build_export(legacy, seed=args.seed, reference_date=args.reference_date, demo=args.demo)
     save_export(frames, manifests, catalog, args.output)
 
 
