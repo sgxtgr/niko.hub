@@ -1,0 +1,15 @@
+# По умолчанию любые изменения в проекте требуют внимания тимлида
+*                      @sgxtgr
+
+# Спецификация и схемы БД требуют ревью системного аналитика
+/backend/migrations/   @Antoniy2007 @sgxtgr
+/docs/openapi.yaml     @Antoniy2007 @sgxtgr
+
+# Серверное ядро
+/backend/              @vasilekng @Antoniy2007
+
+# Клиентская часть
+/frontend/             @salyukov @GerasimovV
+
+# Интеграционные тесты
+/tests/                @AnikinaAA

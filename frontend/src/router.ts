@@ -10,6 +10,7 @@ import TeacherHomeView from './views/TeacherHomeView.vue'
 import TeacherClassView from './views/TeacherClassView.vue'
 import TeacherCheckView from './views/TeacherCheckView.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
+import TeacherPage from './teacher/TeacherPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -24,6 +25,7 @@ const router = createRouter({
     { path: '/teacher', name: 'teacher-home', component: TeacherHomeView },
     { path: '/teacher/class/:id', name: 'teacher-class', component: TeacherClassView },
     { path: '/teacher/check/:id', name: 'teacher-check', component: TeacherCheckView },
+    { path: '/teacher/cabinet', name: 'teacher-cabinet', component: TeacherPage },
     { path: '/admin', name: 'admin-home', component: AdminHomeView }
   ]
 })

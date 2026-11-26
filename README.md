@@ -76,3 +76,84 @@
 
 ---
 *Документация и спецификации API находятся в папке `/docs`.*
+
+## 🚀 Core backend
+
+В репозитории находится первый backend-инкремент: Core-сервис на Go с PostgreSQL,
+JWT-аутентификацией и RBAC. Общая схема БД и
+[контракт OpenAPI](docs/openapi.yaml) основаны на
+[ARCH-01 (PR #80)](https://github.com/sgxtgr/niko.hub/pull/80).
+
+### Что реализовано
+
+* регистрация с обязательным `displayName` и вход по email/паролю, пароли хэшируются bcrypt (cost 12);
+* access JWT на 30 минут и refresh JWT на срок до 7 дней в `HttpOnly` cookie с `SameSite=Strict`;
+* серверные refresh-сессии, ротация токена при обновлении и отзыв при выходе;
+* роли `student`, `teacher`, `admin`;
+* поля JSON в camelCase, ошибки в формате `application/problem+json`;
+* middleware аутентификации, RBAC и валидации UUID в `Idempotency-Key`;
+* строгий CORS allowlist с поддержкой credential-запросов frontend;
+* liveness/readiness endpoints, graceful shutdown и request ID;
+* общая SQL-схема ARCH-01, Docker Compose и unit-тесты security-компонентов.
+
+Новая учётная запись всегда получает роль `student`. Назначение привилегированных
+ролей намеренно не выставлено в публичный API; до появления административного
+контура это делается оператором напрямую в БД.
+
+### Подготовка схемы БД
+
+Для новой базы применяются миграции ARCH-01 и CORE-04 из `backend/migrations`.
+Порядок обновления существующей базы и запуск с MinIO и Kafka описаны в
+[инструкции CORE-04](docs/core-04.md).
+
+### Запуск через Docker Compose
+
+Для запуска с MinIO, Kafka и API Gateway выполните из корня репозитория:
+
+```bash
+docker compose up --build
+```
+
+Gateway проксирует API на `http://localhost/api/v1/`. Для запуска только API и
+PostgreSQL выполните ту же команду из папки `backend`. В этом режиме API
+доступен на `http://localhost:8080`.
+
+Проверка сервиса при запуске из `backend`:
+
+```bash
+curl http://localhost:8080/health/ready
+```
+
+Регистрация (ключ идемпотентности должен быть UUID):
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 8b537b13-b7ab-4cf3-bdc8-26c506a4191c" \
+  -d '{"email":"student@example.com","password":"change-me-123","displayName":"Student"}'
+```
+
+Ответ содержит access token, а refresh token устанавливается в cookie. Для
+браузерного клиента запросы `refresh` и `logout` должны отправляться с
+credentials. В production необходимо задать случайный `JWT_SECRET` длиной не
+менее 32 символов, включить `COOKIE_SECURE=true` и завершать TLS на gateway.
+
+### Локальная разработка без Docker
+
+Требуются Go 1.27+ и PostgreSQL 17+. Выполните в папке `backend`:
+
+```bash
+cp .env.example .env
+set -a
+. ./.env
+set +a
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "${CORE_SCHEMA_FILE:-migrations/000001_initial_schema.up.sql}"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/000002_core04_outbox.up.sql
+go mod download
+go test ./...
+go run ./cmd/api
+```
+
+Конфигурация читается из переменных окружения; файл `.env` самим приложением не
+загружается. Полный перечень переменных приведён в
+[`backend/.env.example`](backend/.env.example).
