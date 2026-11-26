@@ -10,11 +10,9 @@ import (
 type Role string
 
 const (
-	RoleStudent        Role = "student"
-	RoleTeacher        Role = "teacher"
-	RoleContentManager Role = "content_manager"
-	RoleAdmin          Role = "admin"
-	RoleAuditor        Role = "auditor"
+	RoleStudent Role = "student"
+	RoleTeacher Role = "teacher"
+	RoleAdmin   Role = "admin"
 )
 
 var (
@@ -30,8 +28,8 @@ type User struct {
 	Email        string    `json:"email"`
 	PasswordHash string    `json:"-"`
 	Role         Role      `json:"role"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	DisplayName  string    `json:"displayName"`
+	IsActive     bool      `json:"isActive"`
 }
 
 type RefreshSession struct {

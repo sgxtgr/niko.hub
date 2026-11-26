@@ -53,7 +53,7 @@ func CORS(allowedOrigins []string) gin.HandlerFunc {
 			return
 		}
 		if _, ok := allowed[origin]; !ok {
-			abort(c, http.StatusForbidden, "origin_not_allowed", "request origin is not allowed")
+			abort(c, http.StatusForbidden, codeInsufficientPermissions, "request origin is not allowed")
 			return
 		}
 		c.Header("Vary", "Origin")
@@ -73,8 +73,12 @@ func CORS(allowedOrigins []string) gin.HandlerFunc {
 func RequireIdempotencyKey() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		key := strings.TrimSpace(c.GetHeader(idempotencyHeader))
-		if _, err := uuid.Parse(key); err != nil {
-			abort(c, http.StatusBadRequest, "invalid_idempotency_key", "Idempotency-Key must be a UUID")
+		if key == "" {
+			abort(c, http.StatusBadRequest, codeMissingIdempotencyKey, "Idempotency-Key is required")
+			return
+		}
+		if err := uuid.Validate(key); err != nil || len(key) != 36 {
+			abort(c, http.StatusBadRequest, codeValidationError, "Idempotency-Key must be a UUID")
 			return
 		}
 		c.Set(idempotencyKey, key)
@@ -86,17 +90,20 @@ func Authenticate(tokens *auth.TokenManager) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		scheme, raw, ok := strings.Cut(strings.TrimSpace(c.GetHeader("Authorization")), " ")
 		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(raw) == "" {
-			abort(c, http.StatusUnauthorized, "unauthorized", "Bearer access token is required")
+			c.Header("WWW-Authenticate", "Bearer")
+			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "Bearer access token is required")
 			return
 		}
 		claims, err := tokens.Parse(raw, auth.AccessToken)
 		if err != nil {
-			abort(c, http.StatusUnauthorized, "unauthorized", "access token is invalid or expired")
+			c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
+			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "access token is invalid or expired")
 			return
 		}
 		userID, err := uuid.Parse(claims.Subject)
 		if err != nil {
-			abort(c, http.StatusUnauthorized, "unauthorized", "access token is invalid")
+			c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
+			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "access token is invalid")
 			return
 		}
 		c.Set(principalKey, Principal{UserID: userID, Role: claims.Role})
@@ -113,11 +120,11 @@ func RequireRoles(roles ...domain.Role) gin.HandlerFunc {
 		value, exists := c.Get(principalKey)
 		principal, valid := value.(Principal)
 		if !exists || !valid {
-			abort(c, http.StatusUnauthorized, "unauthorized", "authentication is required")
+			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "authentication is required")
 			return
 		}
 		if _, ok := allowed[principal.Role]; !ok {
-			abort(c, http.StatusForbidden, "forbidden", "insufficient permissions")
+			abort(c, http.StatusForbidden, codeInsufficientPermissions, "insufficient permissions")
 			return
 		}
 		c.Next()

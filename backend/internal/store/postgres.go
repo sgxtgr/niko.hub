@@ -43,15 +43,14 @@ func (p *Postgres) Close() { p.pool.Close() }
 
 func (p *Postgres) Ping(ctx context.Context) error { return p.pool.Ping(ctx) }
 
-func (p *Postgres) CreateUser(ctx context.Context, email, passwordHash string, role domain.Role) (domain.User, error) {
+const userColumns = "id, email, password_hash, role, display_name, is_active"
+
+func (p *Postgres) CreateUser(ctx context.Context, email, passwordHash, displayName string, role domain.Role) (domain.User, error) {
 	const query = `
-		INSERT INTO users (email, password_hash, role)
-		VALUES ($1, $2, $3)
-		RETURNING id, email, password_hash, role, created_at, updated_at`
-	var user domain.User
-	err := p.pool.QueryRow(ctx, query, email, passwordHash, role).Scan(
-		&user.ID, &user.Email, &user.PasswordHash, &user.Role, &user.CreatedAt, &user.UpdatedAt,
-	)
+		INSERT INTO users (email, password_hash, display_name, role)
+		VALUES ($1, $2, $3, $4)
+		RETURNING ` + userColumns
+	user, err := scanUser(p.pool.QueryRow(ctx, query, email, passwordHash, displayName, role))
 	if isUniqueViolation(err) {
 		return domain.User{}, domain.ErrEmailAlreadyUsed
 	}
@@ -62,18 +61,18 @@ func (p *Postgres) CreateUser(ctx context.Context, email, passwordHash string, r
 }
 
 func (p *Postgres) UserByEmail(ctx context.Context, email string) (domain.User, error) {
-	const query = `SELECT id, email, password_hash, role, created_at, updated_at FROM users WHERE email = $1`
-	return p.scanUser(p.pool.QueryRow(ctx, query, email))
+	const query = `SELECT ` + userColumns + ` FROM users WHERE lower(email) = lower($1)`
+	return scanUser(p.pool.QueryRow(ctx, query, email))
 }
 
 func (p *Postgres) UserByID(ctx context.Context, id uuid.UUID) (domain.User, error) {
-	const query = `SELECT id, email, password_hash, role, created_at, updated_at FROM users WHERE id = $1`
-	return p.scanUser(p.pool.QueryRow(ctx, query, id))
+	const query = `SELECT ` + userColumns + ` FROM users WHERE id = $1`
+	return scanUser(p.pool.QueryRow(ctx, query, id))
 }
 
-func (p *Postgres) scanUser(row pgx.Row) (domain.User, error) {
+func scanUser(row pgx.Row) (domain.User, error) {
 	var user domain.User
-	err := row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Role, &user.CreatedAt, &user.UpdatedAt)
+	err := row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Role, &user.DisplayName, &user.IsActive)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.User{}, domain.ErrNotFound
 	}
@@ -83,11 +82,12 @@ func (p *Postgres) scanUser(row pgx.Row) (domain.User, error) {
 	return user, nil
 }
 
+const insertRefreshSession = `
+	INSERT INTO auth_sessions (id, user_id, refresh_token_hash, expires_at)
+	VALUES ($1, $2, $3, $4)`
+
 func (p *Postgres) CreateRefreshSession(ctx context.Context, session domain.RefreshSession) error {
-	const query = `
-		INSERT INTO refresh_sessions (id, user_id, token_hash, expires_at)
-		VALUES ($1, $2, $3, $4)`
-	if _, err := p.pool.Exec(ctx, query, session.ID, session.UserID, session.TokenHash, session.ExpiresAt); err != nil {
+	if _, err := p.pool.Exec(ctx, insertRefreshSession, session.ID, session.UserID, session.TokenHash, session.ExpiresAt); err != nil {
 		return fmt.Errorf("create refresh session: %w", err)
 	}
 	return nil
@@ -101,18 +101,18 @@ func (p *Postgres) RotateRefreshSession(ctx context.Context, currentID uuid.UUID
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	const revoke = `
-		UPDATE refresh_sessions
-		SET revoked_at = now()
-		WHERE id = $1 AND token_hash = $2 AND revoked_at IS NULL AND expires_at > now()`
-	result, err := tx.Exec(ctx, revoke, currentID, currentHash)
+		UPDATE auth_sessions
+		SET revoked_at = now(), last_seen_at = now()
+		WHERE id = $1 AND refresh_token_hash = $2 AND user_id = $3
+			AND revoked_at IS NULL AND expires_at > now()`
+	result, err := tx.Exec(ctx, revoke, currentID, currentHash, next.UserID)
 	if err != nil {
 		return fmt.Errorf("revoke refresh session: %w", err)
 	}
 	if result.RowsAffected() != 1 {
 		return domain.ErrInvalidToken
 	}
-	const insert = `INSERT INTO refresh_sessions (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)`
-	if _, err = tx.Exec(ctx, insert, next.ID, next.UserID, next.TokenHash, next.ExpiresAt); err != nil {
+	if _, err = tx.Exec(ctx, insertRefreshSession, next.ID, next.UserID, next.TokenHash, next.ExpiresAt); err != nil {
 		return fmt.Errorf("insert rotated refresh session: %w", err)
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -123,8 +123,8 @@ func (p *Postgres) RotateRefreshSession(ctx context.Context, currentID uuid.UUID
 
 func (p *Postgres) RevokeRefreshSession(ctx context.Context, id uuid.UUID, tokenHash []byte) error {
 	const query = `
-		UPDATE refresh_sessions SET revoked_at = now()
-		WHERE id = $1 AND token_hash = $2 AND revoked_at IS NULL`
+		UPDATE auth_sessions SET revoked_at = now()
+		WHERE id = $1 AND refresh_token_hash = $2 AND revoked_at IS NULL`
 	if _, err := p.pool.Exec(ctx, query, id, tokenHash); err != nil {
 		return fmt.Errorf("revoke refresh session: %w", err)
 	}

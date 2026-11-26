@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+const maxRefreshTokenTTL = 7 * 24 * time.Hour
+
 type Config struct {
 	Environment     string
 	HTTPAddr        string
@@ -31,7 +33,7 @@ func Load() (Config, error) {
 		JWTSecret:       os.Getenv("JWT_SECRET"),
 		JWTIssuer:       env("JWT_ISSUER", "niko-core"),
 		AccessTokenTTL:  30 * time.Minute,
-		RefreshTokenTTL: 30 * 24 * time.Hour,
+		RefreshTokenTTL: maxRefreshTokenTTL,
 		ShutdownTimeout: 10 * time.Second,
 	}
 
@@ -62,6 +64,9 @@ func Load() (Config, error) {
 	}
 	if cfg.AccessTokenTTL <= 0 || cfg.RefreshTokenTTL <= 0 {
 		return Config{}, errors.New("token TTL values must be positive")
+	}
+	if cfg.RefreshTokenTTL > maxRefreshTokenTTL {
+		return Config{}, errors.New("REFRESH_TOKEN_TTL must not exceed 168h")
 	}
 	return cfg, nil
 }

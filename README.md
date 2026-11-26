@@ -80,33 +80,57 @@
 ## 🚀 Core backend
 
 В репозитории находится первый backend-инкремент: Core-сервис на Go с PostgreSQL,
-JWT-аутентификацией и RBAC. Контракт API описан в
-[`backend/docs/openapi.yaml`](backend/docs/openapi.yaml).
+JWT-аутентификацией и RBAC. Общая схема БД и контракт
+[`docs/openapi.yaml`](https://github.com/sgxtgr/niko.hub/blob/feature/57-arch-01/docs/openapi.yaml)
+поддерживаются в [ARCH-01 (PR #80)](https://github.com/sgxtgr/niko.hub/pull/80).
 
 ### Что реализовано
 
-* регистрация и вход по email/паролю, пароли хэшируются bcrypt (cost 12);
-* access JWT со сроком жизни 30 минут и refresh JWT в `HttpOnly` cookie;
+* регистрация с обязательным `displayName` и вход по email/паролю, пароли хэшируются bcrypt (cost 12);
+* access JWT на 30 минут и refresh JWT на срок до 7 дней в `HttpOnly` cookie с `SameSite=Strict`;
 * серверные refresh-сессии, ротация токена при обновлении и отзыв при выходе;
-* роли `student`, `teacher`, `content_manager`, `admin`, `auditor`;
+* роли `student`, `teacher`, `admin`;
+* поля JSON в camelCase, ошибки в формате `application/problem+json`;
 * middleware аутентификации, RBAC и валидации UUID в `Idempotency-Key`;
 * строгий CORS allowlist с поддержкой credential-запросов frontend;
 * liveness/readiness endpoints, graceful shutdown и request ID;
-* SQL-миграция, Docker Compose и unit-тесты security-компонентов.
+* общая SQL-схема ARCH-01, Docker Compose и unit-тесты security-компонентов.
 
 Новая учётная запись всегда получает роль `student`. Назначение привилегированных
 ролей намеренно не выставлено в публичный API; до появления административного
 контура это делается оператором напрямую в БД.
 
+### Подготовка схемы БД
+
+По умолчанию запуск использует `backend/migrations/000001_initial_schema.up.sql`
+из ARCH-01. Пока PR #80 открыт, можно взять схему из отдельного checkout.
+В корне репозитория выполните:
+
+```bash
+git fetch origin refs/pull/80/head
+git worktree add --detach ../niko-hub-arch FETCH_HEAD
+```
+
+В терминале, в котором будете запускать сервис, выполните:
+
+```bash
+cd backend
+export CORE_SCHEMA_FILE=../../niko-hub-arch/backend/migrations/000001_initial_schema.up.sql
+```
+
 ### Запуск через Docker Compose
+
+Выполните в папке `backend`:
 
 ```bash
 docker compose up --build
 ```
 
 PostgreSQL будет доступен на `localhost:5432`, API — на
-`http://localhost:8080`. Миграция из `migrations/001_init.sql` автоматически
-применяется при создании нового volume PostgreSQL.
+`http://localhost:8080`. Миграция ARCH-01 автоматически применяется только
+при инициализации пустой базы PostgreSQL. Для отдельного запуска с новой схемой
+используйте другой проект Compose, например `docker compose -p niko-arch up --build`,
+предварительно остановив старый запуск, чтобы освободить порты.
 
 Проверка сервиса:
 
@@ -120,7 +144,7 @@ curl http://localhost:8080/health/ready
 curl -i -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 8b537b13-b7ab-4cf3-bdc8-26c506a4191c" \
-  -d '{"email":"student@example.com","password":"change-me-123"}'
+  -d '{"email":"student@example.com","password":"change-me-123","displayName":"Student"}'
 ```
 
 Ответ содержит access token, а refresh token устанавливается в cookie. Для
@@ -130,11 +154,14 @@ credentials. В production необходимо задать случайный 
 
 ### Локальная разработка без Docker
 
-Требуются Go 1.27+ и PostgreSQL 17+:
+Требуются Go 1.27+ и PostgreSQL 17+. Выполните в папке `backend`:
 
 ```bash
 cp .env.example .env
-psql "$DATABASE_URL" -f migrations/001_init.sql
+set -a
+. ./.env
+set +a
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "${CORE_SCHEMA_FILE:-migrations/000001_initial_schema.up.sql}"
 go mod download
 go test ./...
 go run ./cmd/api

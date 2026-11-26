@@ -14,7 +14,7 @@ import (
 )
 
 type Repository interface {
-	CreateUser(ctx context.Context, email, passwordHash string, role domain.Role) (domain.User, error)
+	CreateUser(ctx context.Context, email, passwordHash, displayName string, role domain.Role) (domain.User, error)
 	UserByEmail(ctx context.Context, email string) (domain.User, error)
 	UserByID(ctx context.Context, id uuid.UUID) (domain.User, error)
 	CreateRefreshSession(ctx context.Context, session domain.RefreshSession) error
@@ -36,7 +36,7 @@ func NewService(repository Repository, tokens *TokenManager) *Service {
 	return &Service{repository: repository, tokens: tokens}
 }
 
-func (s *Service) Register(ctx context.Context, email, password string) (AuthResult, error) {
+func (s *Service) Register(ctx context.Context, email, password, displayName string) (AuthResult, error) {
 	email, err := normalizeEmail(email)
 	if err != nil {
 		return AuthResult{}, err
@@ -44,11 +44,15 @@ func (s *Service) Register(ctx context.Context, email, password string) (AuthRes
 	if err = validatePassword(password); err != nil {
 		return AuthResult{}, err
 	}
+	displayName = strings.TrimSpace(displayName)
+	if displayName == "" || strings.ContainsRune(displayName, '\x00') {
+		return AuthResult{}, fmt.Errorf("%w: displayName must contain a valid name", domain.ErrInvalidInput)
+	}
 	hash, err := HashPassword(password)
 	if err != nil {
 		return AuthResult{}, fmt.Errorf("hash password: %w", err)
 	}
-	user, err := s.repository.CreateUser(ctx, email, hash, domain.RoleStudent)
+	user, err := s.repository.CreateUser(ctx, email, hash, displayName, domain.RoleStudent)
 	if err != nil {
 		return AuthResult{}, err
 	}
@@ -67,7 +71,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (AuthResult
 	if err != nil {
 		return AuthResult{}, err
 	}
-	if !VerifyPassword(user.PasswordHash, password) {
+	if !VerifyPassword(user.PasswordHash, password) || !user.IsActive {
 		return AuthResult{}, domain.ErrInvalidCredential
 	}
 	return s.createSession(ctx, user)
@@ -88,6 +92,9 @@ func (s *Service) Refresh(ctx context.Context, rawRefreshToken string) (AuthResu
 	}
 	if err != nil {
 		return AuthResult{}, err
+	}
+	if !user.IsActive {
+		return AuthResult{}, domain.ErrInvalidToken
 	}
 	pair, err := s.tokens.IssuePair(user)
 	if err != nil {

@@ -35,7 +35,7 @@ type TokenManager struct {
 
 type TokenPair struct {
 	AccessToken      string
-	AccessExpiresAt  time.Time
+	AccessTTL        time.Duration
 	RefreshToken     string
 	RefreshSessionID uuid.UUID
 	RefreshExpiresAt time.Time
@@ -60,7 +60,7 @@ func (m *TokenManager) IssuePair(user domain.User) (TokenPair, error) {
 		return TokenPair{}, err
 	}
 	return TokenPair{
-		AccessToken: access, AccessExpiresAt: now.Add(m.accessTTL), RefreshToken: refresh,
+		AccessToken: access, AccessTTL: m.accessTTL, RefreshToken: refresh,
 		RefreshSessionID: sessionID, RefreshExpiresAt: refreshExpiry,
 	}, nil
 }

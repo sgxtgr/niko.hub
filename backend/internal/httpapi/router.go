@@ -15,9 +15,15 @@ func NewRouter(handler *Handler, tokens *auth.TokenManager, trustedProxies, allo
 	if err := router.SetTrustedProxies(trustedProxies); err != nil {
 		return nil, err
 	}
-	router.Use(gin.Recovery(), RequestID(), CORS(allowedOrigins), LimitRequestBody(1<<20))
+	router.Use(gin.CustomRecovery(func(c *gin.Context, _ any) {
+		if c.Writer.Written() {
+			c.Abort()
+			return
+		}
+		internalError(c)
+	}), RequestID(), CORS(allowedOrigins), LimitRequestBody(1<<20))
 	router.NoRoute(func(c *gin.Context) {
-		abort(c, http.StatusNotFound, "not_found", "route not found")
+		abort(c, http.StatusNotFound, codeResourceNotFound, "route not found")
 	})
 
 	health := router.Group("/health")
