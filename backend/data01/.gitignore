@@ -7,3 +7,8 @@ __pycache__/
 venv/
 .env
 output_pg/
+
+output_pg_*/
+deployment/
+benchmark_*.txt
+benchmark_medium_results.txt
