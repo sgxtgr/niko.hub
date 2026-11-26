@@ -5,7 +5,9 @@ defmodule ChatOrchestrator.Application do
   def start(_type, _args) do
     children = [
       {Bandit,
-       plug: {ChatOrchestrator.Router, dev_ws: Application.get_env(:chat_orchestrator, :dev_ws, false)},
+       plug:
+         {ChatOrchestrator.Router,
+          dev_ws: Application.get_env(:chat_orchestrator, :dev_ws, false)},
        scheme: :http,
        ip: {127, 0, 0, 1},
        port: Application.get_env(:chat_orchestrator, :port, 4001),
