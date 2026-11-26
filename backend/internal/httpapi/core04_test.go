@@ -62,7 +62,7 @@ func TestKIMAllowsOnlyPublicContentAndOwnedArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	router, err := NewRouter(&Handler{}, tokens, nil, nil, NewCore04(repo, kim.NewReader(fixture)))
+	router, err := NewRouter(&Handler{}, tokens, nil, nil, NewCore04(repo, kim.NewReader(fixture)), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

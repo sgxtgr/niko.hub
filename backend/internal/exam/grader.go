@@ -26,9 +26,9 @@ type Grading struct {
 }
 
 type Result struct {
-	PrimaryScore int            `json:"primaryScore"`
-	MaximumScore int            `json:"maximumScore"`
-	Status       string         `json:"status"`
+	PrimaryScore int    `json:"primaryScore"`
+	MaximumScore int    `json:"maximumScore"`
+	Status       string `json:"status"`
 	ByQuestion   map[string]int `json:"byQuestion"`
 }
 
@@ -70,7 +70,7 @@ func (kim KIM) Grade(answers map[string]any, teacherScores map[string]int) (Resu
 		score := 0
 		switch question.Grading.Mode {
 		case "automatic":
-			if value, ok := answers[question.ID]; ok && equalAnswer(value, question.Grading.Expected) {
+			if value, ok := answers[question.ID]; ok && equalAnswer(value, expectedAnswer(question.Grading.Expected)) {
 				score = question.Grading.MaxScore
 			}
 		case "manual":
@@ -88,6 +88,20 @@ func (kim KIM) Grade(answers map[string]any, teacherScores map[string]int) (Resu
 		result.PrimaryScore += score
 	}
 	return result, nil
+}
+
+// KIM expected values are grouped by answer-control ID. The API answer for a
+// question contains the value of that control, so unwrap the one-level wrapper
+// before comparing it with the student's value.
+func expectedAnswer(value any) any {
+	object, ok := value.(map[string]any)
+	if !ok || len(object) != 1 {
+		return value
+	}
+	for _, item := range object {
+		return item
+	}
+	return value
 }
 
 func equalAnswer(left, right any) bool {

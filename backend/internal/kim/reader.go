@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"niko-hub/core-service/internal/domain"
+	"niko-hub/core-service/internal/exam"
 
 	"github.com/google/uuid"
 )
@@ -27,6 +28,22 @@ type ObjectReader interface {
 type Reader struct{ objects ObjectReader }
 
 func NewReader(objects ObjectReader) *Reader { return &Reader{objects: objects} }
+
+func (r *Reader) Grading(ctx context.Context, version domain.TestVersion) (exam.KIM, error) {
+	body, err := r.objects.Get(ctx, version)
+	if err != nil {
+		return exam.KIM{}, err
+	}
+	defer body.Close()
+	raw, err := io.ReadAll(io.LimitReader(body, maxJSONBytes+1))
+	if err != nil {
+		return exam.KIM{}, err
+	}
+	if len(raw) > maxJSONBytes {
+		return exam.KIM{}, errors.New("KIM manifest exceeds the encoded size limit")
+	}
+	return exam.LoadKIM(raw)
+}
 
 // Question deliberately contains only fields that can be sent to a student.
 type Question struct {
