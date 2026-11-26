@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import json
 import tempfile
 import unittest
@@ -13,7 +16,7 @@ class DemoTests(unittest.TestCase):
         legacy = generate(students=10, teachers=2, classes=3, sessions=20)
         tables, manifests, catalog = build_export(legacy, seed=42, reference_date="2026-11-20", demo=True)
         active = tables['users'].query('is_active').set_index('role')
-        self.assertEqual(set(active.email), {'student@niko.hub', 'teacher@niko.hub', 'admin@niko.hub'})
+        self.assertEqual(set(active.email), {'student@niko.local', 'teacher@niko.local', 'admin@niko.local'})
         first = tables['classes'].iloc[0]
         self.assertEqual(first.teacher_id, active.loc['teacher', 'id'])
         members = tables['class_memberships']
@@ -42,5 +45,5 @@ class DemoTests(unittest.TestCase):
             self.skipTest('bcrypt dependency not installed')
         tables, _, _ = build_export(generate(students=1, teachers=1, classes=1, sessions=0), seed=42, reference_date='2026-11-20', demo=True)
         for h in tables['users'].query('is_active').password_hash:
-            self.assertTrue(bcrypt.checkpw(b'password123', h.encode()))
+            self.assertTrue(bcrypt.checkpw(b'Password123!', h.encode()))
             self.assertEqual(h.split('$')[2], '12')

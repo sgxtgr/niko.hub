@@ -8,7 +8,7 @@ def add_demo(seed, anchor, users, classes, memberships, tests, versions,
     from export_postgres import _id, _utc
 
     # Verified bcrypt cost-12 fixture hash for password123 (not a production secret).
-    password_hash = "$2a$12$e8wUvgF2u6ZJ3rF9Wp6L0.EhxvttA7/lVtpwes7VslEElM9.J2Qdi"
+    password_hash = "$2b$12$PJ62kiGv3RhlkBFpmCRIEexNn70w62G7DSWRsN7mbNga7Fbf2wKFy"
     first = classes[0]
     student_id = next(m["student_id"] for m in memberships if m["class_id"] == first["id"])
     teacher_id = first["teacher_id"]
@@ -17,8 +17,8 @@ def add_demo(seed, anchor, users, classes, memberships, tests, versions,
     for user in users:
         if user["id"] in demo_ids:
             role = demo_ids[user["id"]]
-            user.update(email=f"{role}@niko.hub", password_hash=password_hash,
-                        is_active=True, display_name=f"Demo {role}")
+            user.update(email=f"{role}@niko.local", password_hash=password_hash,
+                        is_active=True, display_name=f"Демо {role}")
 
     # Separate version: historical short answers remain consistent with their KIM.
     test_id = _id(seed, "demo-test")
