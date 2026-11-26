@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: NIKO.hub API
   version: 1.0.0
-  description: Контракты по ТЗ НИКО v1.2 для ARCH-01 (#57). Поля JSON используют camelCase, даты передаются в UTC. x-roles
+  description: Контракты по ТЗ НИКО v1.3 для ARCH-01 (#57). Поля JSON используют camelCase, даты передаются в UTC. x-roles
     перечисляет допустимые роли и дополняется проверкой доступа к конкретному ресурсу.
 servers:
 - url: /api/v1

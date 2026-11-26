@@ -95,6 +95,16 @@ CREATE UNIQUE INDEX test_sessions_one_active_uidx
 CREATE INDEX test_sessions_student_idx ON test_sessions (student_id, started_at);
 CREATE INDEX test_sessions_version_idx ON test_sessions (test_id, test_version_id);
 
+CREATE TABLE proctoring_events (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id uuid NOT NULL REFERENCES test_sessions (id),
+    event_type text NOT NULL CHECK (event_type IN ('visibility_hidden', 'blur', 'clipboard_blocked', 'heartbeat')),
+    occurred_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX proctoring_events_session_idx ON proctoring_events (session_id, occurred_at);
+
 CREATE TABLE submissions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id uuid NOT NULL UNIQUE REFERENCES test_sessions (id),
@@ -133,7 +143,7 @@ CREATE TABLE idempotency_keys (
     created_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours'),
     PRIMARY KEY (user_id, operation, key),
-    CHECK (expires_at = created_at + interval '24 hours')
+    CHECK (expires_at > created_at)
 );
 
 CREATE INDEX idempotency_keys_expiry_idx ON idempotency_keys (expires_at);

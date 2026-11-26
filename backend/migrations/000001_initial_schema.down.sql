@@ -4,6 +4,7 @@ DROP VIEW audit_test_summary;
 DROP TABLE idempotency_keys;
 DROP TABLE answer_grades;
 DROP TABLE submission_answers;
+DROP TABLE proctoring_events;
 DROP TABLE submissions;
 DROP TABLE test_sessions;
 ALTER TABLE tests DROP CONSTRAINT tests_current_version_fk;
