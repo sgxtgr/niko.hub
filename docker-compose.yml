@@ -13,6 +13,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./backend/migrations/000001_initial_schema.up.sql:/docker-entrypoint-initdb.d/000001_initial_schema.up.sql:ro
       - ./backend/migrations/000002_core04_outbox.up.sql:/docker-entrypoint-initdb.d/000002_core04_outbox.up.sql:ro
+      - ./backend/migrations/000003_core03_scoring.up.sql:/docker-entrypoint-initdb.d/000003_core03_scoring.up.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U niko_user -d niko_db"]
       interval: 5s

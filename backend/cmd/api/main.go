@@ -51,7 +51,8 @@ func run(logger *slog.Logger) error {
 	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTIssuer, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	authService := auth.NewService(database, tokens)
 	handler := httpapi.NewHandler(authService, database, database, cfg.CookieSecure)
-	router, err := httpapi.NewRouter(handler, tokens, cfg.TrustedProxies, cfg.AllowedOrigins, httpapi.NewCore04(database, materials))
+	router, err := httpapi.NewRouter(handler, tokens, cfg.TrustedProxies, cfg.AllowedOrigins,
+		httpapi.NewCore04(database, materials), httpapi.NewCore03(database, materials))
 	if err != nil {
 		return err
 	}
