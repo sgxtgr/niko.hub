@@ -36,7 +36,7 @@ var (
 )
 
 type Session struct {
-	ID        uuid.UUID
+	ID         uuid.UUID
 	StudentID  uuid.UUID
 	TestID     uuid.UUID
 	VersionID  uuid.UUID
