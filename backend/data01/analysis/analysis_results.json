@@ -1,0 +1,112 @@
+{
+  "sha256": "e0921328d1f77ab5107e353367be82bd407a41883b82d53efbdad7948ed01dc5",
+  "seed": 20261127,
+  "works": 60,
+  "students": 30,
+  "processed": 60,
+  "checked": 48,
+  "pending": 12,
+  "mean": 3.1666666666666665,
+  "median": 3.0,
+  "min": 0,
+  "max": 5,
+  "variance_population": 1.2722222222222221,
+  "variance_sample": 1.2937853107344632,
+  "sd_sample": 1.1374468386410255,
+  "quartiles": [
+    2.75,
+    3.0,
+    4.0
+  ],
+  "cluster_bootstrap_ci": [
+    2.8833333333333333,
+    3.45
+  ],
+  "frequency": {
+    "0": 1,
+    "1": 3,
+    "2": 11,
+    "3": 23,
+    "4": 14,
+    "5": 8
+  },
+  "profiles": {
+    "advanced": {
+      "count": 13,
+      "mean": 4.230769230769231,
+      "std": 0.5991446895152781
+    },
+    "beginner": {
+      "count": 20,
+      "mean": 2.4,
+      "std": 0.7539370349250519
+    },
+    "intermediate": {
+      "count": 27,
+      "mean": 3.2222222222222223,
+      "std": 1.1547005383792517
+    }
+  },
+  "modes": {
+    "practice": {
+      "count": 20,
+      "mean": 3.1
+    },
+    "simulation": {
+      "count": 40,
+      "mean": 3.2
+    }
+  },
+  "grading": {
+    "checked": {
+      "count": 48,
+      "mean": 3.2291666666666665
+    },
+    "pending_expert_review": {
+      "count": 12,
+      "mean": 2.9166666666666665
+    }
+  },
+  "changing_profiles": 22,
+  "proctor_works": 32,
+  "replay_works": 6,
+  "latency_mean": 117.3,
+  "latency_p95_nearest_rank": 181,
+  "scaled_mean": 63.33333333333333,
+  "comparisons": [
+    {
+      "comparison": "simulation - practice",
+      "effect": 0.10000000000000009,
+      "n": 30,
+      "p": 0.815659217039148,
+      "holm_p": 0.90625
+    },
+    {
+      "comparison": "intermediate - beginner",
+      "effect": 0.7777777777777778,
+      "n": 9,
+      "p": 0.453125,
+      "nonzero": 7,
+      "holm_p": 0.90625
+    },
+    {
+      "comparison": "advanced - beginner",
+      "effect": 1.8,
+      "n": 5,
+      "p": 0.125,
+      "nonzero": 4,
+      "holm_p": 0.375
+    },
+    {
+      "comparison": "advanced - intermediate",
+      "effect": 1.375,
+      "n": 8,
+      "p": 0.0703125,
+      "nonzero": 8,
+      "holm_p": 0.28125
+    }
+  ],
+  "versions": [
+    "crows-v1"
+  ]
+}
