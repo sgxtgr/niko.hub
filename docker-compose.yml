@@ -148,10 +148,6 @@ services:
     networks:
       - niko_net
 
-volumes:
-  pgdata:
-  kafka_data:
-
   recsys-service:
     build: ./backend/recsys
     restart: unless-stopped
@@ -170,6 +166,11 @@ volumes:
         condition: service_healthy
     networks:
       - niko_net
+
+volumes:
+  pgdata:
+  kafka_data:
+
 
 networks:
   niko_net:
