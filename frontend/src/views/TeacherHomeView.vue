@@ -43,6 +43,7 @@
           <button
             v-if="activeTab === 'classes'"
             class="btn-create"
+            :disabled="classesLoading"
             @click="openCreateModal"
           >
             <span>+</span> Создать класс
@@ -51,6 +52,10 @@
 
         <!-- ВКЛАДКА: МОИ КЛАССЫ -->
         <section v-if="activeTab === 'classes'" class="table-section">
+          <p v-if="demo">Демонстрационные классы</p>
+          <p v-if="classesLoading" role="status">Загрузка классов…</p>
+          <p v-else-if="classesError" role="alert">{{ classesError }}</p>
+          <p v-else-if="classes.length === 0">Классов пока нет.</p>
           <div class="classes-head">
             <span>Класс</span>
             <span>Ученики</span>
@@ -66,7 +71,7 @@
             <div>
               <button
                 class="btn-olive"
-                @click="router.push(`/teacher/class/${cls.id}`)"
+                @click="router.push({ name: 'teacher-class', params: { id: cls.id }, query: demo ? { demo: '1' } : {}, state: demo ? { demoClassName: cls.name, demoInviteCode: cls.code } : {} })"
               >
                 Открыть класс
               </button>
@@ -86,7 +91,8 @@
 
         <!-- ВКЛАДКА: НА ПРОВЕРКУ -->
         <section v-else class="table-section">
-          <p v-if="worksToCheck.length === 0" class="empty-text">
+          <p v-if="!demo" class="empty-text">Серверный список работ пока недоступен.</p>
+          <p v-else-if="worksToCheck.length === 0" class="empty-text">
             Все работы проверены.
           </p>
 
@@ -127,6 +133,7 @@
             v-model="newClassName"
             type="text"
             class="modal-input"
+            :disabled="creatingClass"
             placeholder="Введите название класса"
             @keyup.enter="createClass"
           />
@@ -135,11 +142,12 @@
           </p>
           <button
             class="btn-modal-primary"
-            :disabled="!newClassName.trim()"
+            :disabled="!newClassName.trim() || creatingClass"
             @click="createClass"
           >
             Создать и получить код
           </button>
+          <p v-if="classCreateError" role="alert">{{ classCreateError }}</p>
         </template>
 
         <template v-else>
@@ -164,18 +172,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { createSchoolClass, listClasses } from '../api/management'
 
 const router = useRouter()
+const route = useRoute()
+const demo = route.query.demo === '1' || !localStorage.getItem('niko_access_token')
+const classesLoading = ref(!demo)
+const classesError = ref('')
 
 const activeTab = ref<'classes' | 'to_check'>('classes')
 const copiedCode = ref('')
 
-const classes = ref([
+const classes = ref<{ id: string; name: string; studentsCount: number | string; toCheckCount: number | string; code: string }[]>(demo ? [
   { id: '6a', name: '6А', studentsCount: 1, toCheckCount: 1, code: '19FHBD6G' },
   { id: '6b', name: '6Б', studentsCount: 1, toCheckCount: 0, code: '789GSFB3' }
-])
+] : [])
+
+onMounted(async () => {
+  if (demo) return
+  try {
+    classes.value = (await listClasses()).map((item) => ({
+      id: item.id, name: item.name, code: item.inviteCode, studentsCount: '—', toCheckCount: '—',
+    }))
+  } catch (error) {
+    classesError.value = error instanceof Error ? error.message : 'Не удалось загрузить классы.'
+  } finally {
+    classesLoading.value = false
+  }
+})
 
 const worksToCheck = ref([
   { id: 'w1', studentName: 'Фамилия Имя Отчество', className: '6А' }
@@ -185,14 +211,19 @@ const worksToCheck = ref([
 const showCreateModal = ref(false)
 const newClassName = ref('')
 const createdClassCode = ref('')
+const creatingClass = ref(false)
+const classCreateError = ref('')
+let pendingClass: { name: string; key: string } | undefined
 
 function openCreateModal() {
   newClassName.value = ''
   createdClassCode.value = ''
+  classCreateError.value = ''
   showCreateModal.value = true
 }
 
 function closeCreateModal() {
+  if (creatingClass.value) return
   showCreateModal.value = false
 }
 
@@ -205,9 +236,30 @@ function generateCode() {
   return res
 }
 
-function createClass() {
+async function createClass() {
   const name = newClassName.value.trim()
-  if (!name) return
+  if (!name || creatingClass.value) return
+  if (!demo) {
+    creatingClass.value = true
+    classCreateError.value = ''
+    try {
+      if (pendingClass?.name !== name) pendingClass = { name, key: crypto.randomUUID() }
+      const result = await createSchoolClass(name, pendingClass.key)
+      pendingClass = undefined
+      if (!classes.value.some((item) => item.id === result.id)) {
+        classes.value.unshift({
+          id: result.id, name: result.name, code: result.inviteCode, studentsCount: 0, toCheckCount: 0,
+        })
+      }
+      newClassName.value = result.name
+      createdClassCode.value = result.inviteCode
+    } catch (error) {
+      classCreateError.value = error instanceof Error ? error.message : 'Не удалось создать класс.'
+    } finally {
+      creatingClass.value = false
+    }
+    return
+  }
   const code = generateCode()
   classes.value.push({
     id: `c_${Date.now()}`,
