@@ -22,6 +22,7 @@ const (
 type Claims struct {
 	Role      domain.Role `json:"role"`
 	TokenType TokenType   `json:"typ"`
+	SessionID string      `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -50,12 +51,12 @@ func NewTokenManager(secret, issuer string, accessTTL, refreshTTL time.Duration)
 func (m *TokenManager) IssuePair(user domain.User) (TokenPair, error) {
 	now := m.now().UTC()
 	sessionID := uuid.New()
-	access, err := m.sign(user, uuid.New(), AccessToken, now, now.Add(m.accessTTL))
+	access, err := m.sign(user, uuid.New(), sessionID, AccessToken, now, now.Add(m.accessTTL))
 	if err != nil {
 		return TokenPair{}, err
 	}
 	refreshExpiry := now.Add(m.refreshTTL)
-	refresh, err := m.sign(user, sessionID, RefreshToken, now, refreshExpiry)
+	refresh, err := m.sign(user, sessionID, sessionID, RefreshToken, now, refreshExpiry)
 	if err != nil {
 		return TokenPair{}, err
 	}
@@ -88,9 +89,9 @@ func (m *TokenManager) Parse(raw string, expected TokenType) (Claims, error) {
 	return claims, nil
 }
 
-func (m *TokenManager) sign(user domain.User, id uuid.UUID, tokenType TokenType, issuedAt, expiresAt time.Time) (string, error) {
+func (m *TokenManager) sign(user domain.User, id, sessionID uuid.UUID, tokenType TokenType, issuedAt, expiresAt time.Time) (string, error) {
 	claims := Claims{
-		Role: user.Role, TokenType: tokenType,
+		Role: user.Role, TokenType: tokenType, SessionID: sessionID.String(),
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer: m.issuer, Subject: user.ID.String(), ID: id.String(),
 			IssuedAt: jwt.NewNumericDate(issuedAt), ExpiresAt: jwt.NewNumericDate(expiresAt),
