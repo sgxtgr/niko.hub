@@ -119,6 +119,7 @@ defmodule ChatOrchestrator.Router do
     end
 
     conn
+    |> delete_resp_header("sec-websocket-protocol")
     |> put_resp_header("cache-control", "no-store")
     |> put_resp_header("content-type", "application/problem+json")
     |> send_resp(status, JSON.encode!(%{type: "about:blank", title: title, status: status, detail: detail, code: code}))

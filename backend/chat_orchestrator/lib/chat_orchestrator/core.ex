@@ -9,6 +9,7 @@ defmodule ChatOrchestrator.Core do
 
     case :httpc.request(method, request, [timeout: timeout, connect_timeout: 2_000, autoredirect: false], body_format: :binary) do
       {:ok, {{_, status, _}, _, response}} -> {status, response}
+      {:error, :timeout} -> {504, ""}
       {:error, _} -> {503, ""}
     end
   end
