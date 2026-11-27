@@ -1,3 +1,15 @@
+import os
+from pathlib import Path
+
+_env_file = Path(__file__).resolve().parent.parent / ".env"
+if _env_file.exists():
+    with open(_env_file, encoding="utf-8") as _f:
+        for _line in _f:
+            _line = _line.strip()
+            if _line and not _line.startswith("#") and "=" in _line:
+                _k, _v = _line.split("=", 1)
+                os.environ[_k.strip()] = _v.strip()
+
 """Константы тестового фреймворка NIKO.hub.
 
 Источники истины:
@@ -25,7 +37,7 @@ load_dotenv()
 # Среда (значения приходят из окружения, см. .env.example)
 # ---------------------------------------------------------------------------
 
-BASE_URL: str = os.getenv("NIKO_BASE_URL", "http://localhost:8080")
+BASE_URL: str = os.getenv("NIKO_BASE_URL", "http://localhost")
 DB_URL: str = os.getenv("NIKO_DB_URL", "")
 
 # Учётные записи тестовых пользователей по ролям.
