@@ -59,10 +59,10 @@ def _count_5xx(request_type, name, response_time, response_length, exception,
 
 import os
 
-TEST_ID = os.getenv("LOAD_TEST_ID", "00000000-0000-0000-0000-000000000001")
+TEST_ID = os.getenv("LOAD_TEST_ID", os.getenv("NIKO_TEST_ID", "58983ce2-8078-5631-abec-46b6de2ab87f"))
 LOGIN_ENDPOINT = os.getenv("LOAD_LOGIN_ENDPOINT", "/api/v1/auth/login")
-STUDENT_USERNAME = os.getenv("LOAD_STUDENT_USERNAME", "student@example.com")
-STUDENT_PASSWORD = os.getenv("LOAD_STUDENT_PASSWORD", "password")
+STUDENT_USERNAME = os.getenv("LOAD_STUDENT_USERNAME", "student@niko.hub")
+STUDENT_PASSWORD = os.getenv("LOAD_STUDENT_PASSWORD", "password123")
 
 
 class TestFlow(SequentialTaskSet):
@@ -86,7 +86,11 @@ class TestFlow(SequentialTaskSet):
         if self.token:
             s = self.client.post(
                 f"/api/v1/tests/{TEST_ID}/sessions",
-                headers={"Authorization": f"Bearer {self.token}"},
+                headers={
+                    "Authorization": f"Bearer {self.token}",
+                    "Idempotency-Key": str(uuid.uuid4()),
+                },
+                json={"mode": "simulation"},
                 name="POST /tests/{id}/sessions",
             )
             if s.status_code in (200, 201):

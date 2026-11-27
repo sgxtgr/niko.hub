@@ -49,7 +49,7 @@ def active_session(http_session, base_url, auth_headers_student) -> str:
     """Активная попытка: POST /tests/{test_id}/sessions → sessionId (спека)."""
     response = http_session.post(
         base_url + ENDPOINT_TEST_SESSIONS.format(test_id=TEST_ID),
-        headers=auth_headers_student,
+        headers={**auth_headers_student, IDEMPOTENCY_HEADER: make_idempotency_key()},
         json={"mode": "practice"},
         timeout=30,
     )
@@ -57,8 +57,8 @@ def active_session(http_session, base_url, auth_headers_student) -> str:
         f"Сессия не создана: HTTP {response.status_code} (спека createTestSession)"
     )
     body = response.json()
-    assert "sessionId" in body, "В TestSession нет sessionId (спека)"
-    return body["sessionId"]
+    assert "id" in body, "В TestSession нет id (спека)"
+    return body["id"]
 
 
 def test_submit_idempotent_same_key(
@@ -99,13 +99,13 @@ def test_submit_idempotent_same_key(
         f"Повторный submit: HTTP {second.status_code}"
     )
     
-    assert "submissionId" in first.json()
+    assert "id" in first.json()
     assert "score" in first.json()
     
-    assert "submissionId" in second.json()
+    assert "id" in second.json()
     assert "score" in second.json()
     
-    assert second.json()["submissionId"] == first.json()["submissionId"], (
+    assert second.json()["id"] == first.json()["id"], (
         "Повтор с тем же ключом вернул другой submissionId — идемпотентность нарушена"
     )
     assert second.json()["score"] == first.json()["score"], (

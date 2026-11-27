@@ -28,7 +28,7 @@ from conftest import assert_problem_details, make_idempotency_key
 
 TEST_ID = os.getenv("NIKO_TEST_ID", "58983ce2-8078-5631-abec-46b6de2ab87f")
 
-ANSWERS = [{"questionId": "q1", "value": "42"}]
+ANSWERS = [{"questionId": "q001", "value": "42"}]
 
 
 @pytest.mark.rate_limit
@@ -39,14 +39,17 @@ def test_rate_limit_31st_request(http_session, base_url, auth_headers_student):
     # Arrange: одна активная попытка + один общий URL
     session_response = http_session.post(
         base_url + ENDPOINT_TEST_SESSIONS.format(test_id=TEST_ID),
-        headers=auth_headers_student,
+        headers={
+            **auth_headers_student,
+            IDEMPOTENCY_HEADER: make_idempotency_key(),
+        },
         json={"mode": "practice"},
         timeout=30,
     )
     assert session_response.status_code == 201, (
         f"Сессия не создана: HTTP {session_response.status_code} (спека createTestSession)"
     )
-    session_id = session_response.json()["sessionId"]
+    session_id = session_response.json()["id"]
     url = base_url + ENDPOINT_TEST_SUBMIT.format(test_id=TEST_ID)
     payload = {"sessionId": session_id, "answers": ANSWERS}
 

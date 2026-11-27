@@ -1,0 +1,16 @@
+# Python & Pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Reports & Coverage
+.coverage
+.coverage.*
+htmlcov/
+reports/
+tests/reports/
+load_report.html
+
+# Local env
+.env
+tests/.env
