@@ -114,7 +114,7 @@ defmodule ChatOrchestrator.Router do
       401 -> {"Unauthorized", "UNAUTHORIZED_ACCESS"}
       403 -> {"Forbidden", "INSUFFICIENT_PERMISSIONS"}
       404 -> {"Not Found", "RESOURCE_NOT_FOUND"}
-      429 -> {"Too Many Requests", "RATE_LIMITED"}
+      429 -> {"Too Many Requests", "TOO_MANY_REQUESTS"}
       503 -> {"Service Unavailable", "INTERNAL_SERVER_ERROR"}
     end
 

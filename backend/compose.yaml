@@ -18,6 +18,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - ./migrations/000002_core04_outbox.up.sql:/docker-entrypoint-initdb.d/000002_core04_outbox.up.sql:ro
     ports:
       - "5432:5432"
 

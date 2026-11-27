@@ -1,6 +1,6 @@
 defmodule ChatOrchestrator.Core do
   def session(token), do: request(:get, "/internal/chat/session", token, nil, 3_000)
-  def hint(token, frame), do: request(:post, "/internal/chat/hint", token, frame, 20_000)
+  def hint(token, frame), do: request(:post, "/internal/chat/hint", token, frame, 28_000)
 
   defp request(method, path, token, body, timeout) do
     url = String.to_charlist(System.get_env("CHAT_CORE_URL", "http://127.0.0.1:8080") <> path)

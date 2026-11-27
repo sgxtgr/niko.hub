@@ -21,6 +21,9 @@ var (
 	ErrInvalidCredential = errors.New("invalid credentials")
 	ErrInvalidToken      = errors.New("invalid token")
 	ErrInvalidInput      = errors.New("invalid input")
+	ErrForbidden         = errors.New("insufficient permissions")
+	ErrConflict          = errors.New("state conflict")
+	ErrBusinessRule      = errors.New("business rule violation")
 )
 
 type User struct {
