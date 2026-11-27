@@ -15,8 +15,11 @@ type KIM struct {
 }
 
 type Question struct {
-	ID      string  `json:"id"`
-	Grading Grading `json:"grading"`
+	ID            string  `json:"id"`
+	Type          string  `json:"type"`
+	MaxScore      int     `json:"maxScore"`
+	CorrectAnswer any     `json:"correctAnswer"`
+	Grading       Grading `json:"grading"`
 }
 
 type Grading struct {
@@ -46,7 +49,22 @@ func LoadKIM(data []byte) (KIM, error) {
 		return KIM{}, ErrInvalidAnswer
 	}
 	seen := make(map[string]struct{}, len(kim.Questions))
-	for _, question := range kim.Questions {
+	for i := range kim.Questions {
+		question := &kim.Questions[i]
+		if question.Grading.Mode == "" {
+			switch question.Type {
+			case "short":
+				question.Grading.Mode = "automatic"
+			case "extended":
+				question.Grading.Mode = "manual"
+			}
+			if question.Grading.MaxScore == 0 && question.MaxScore > 0 {
+				question.Grading.MaxScore = question.MaxScore
+			}
+			if question.Grading.Expected == nil && question.CorrectAnswer != nil {
+				question.Grading.Expected = question.CorrectAnswer
+			}
+		}
 		if strings.TrimSpace(question.ID) == "" || question.Grading.MaxScore < 0 {
 			return KIM{}, ErrInvalidAnswer
 		}

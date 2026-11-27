@@ -42,6 +42,7 @@ func NewRouter(handler *Handler, tokens *auth.TokenManager, trustedProxies, allo
 	protected.Use(Authenticate(tokens))
 	protected.GET("/me", handler.Me)
 	protected.GET("/admin/probe", RequireRoles(domain.RoleAdmin), handler.AdminProbe)
+	protected.GET("/users", RequireRoles(domain.RoleAdmin), handler.AdminProbe)
 	if core04 != nil {
 		core04.mount(protected)
 	}
