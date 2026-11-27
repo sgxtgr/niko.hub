@@ -36,7 +36,9 @@ func Run(ctx context.Context, k *kafka.Reader, r *postgres.Repository) error {
 		}
 		event, e := Decode(m.Value)
 		if e != nil {
-			return e
+			// Poison message: фиксируем смещение и пропускаем, чтобы не блокировать очередь
+			_ = k.CommitMessages(ctx, m)
+			continue
 		}
 		if e = r.Record(ctx, event.EventID, event.SubmissionID, event.RecordedAt); e != nil {
 			return e

@@ -121,12 +121,12 @@
         <!-- ВКЛАДКА: СТАТИСТИКА -->
         <section v-else class="stats-section">
           <div class="stats-summary">
-            <span>Средний балл: <strong>5,0</strong></span>
-            <span>Проверенных работ: <strong>1</strong></span>
+            <span>Средний балл: <strong>{{ averageScoreText }}</strong></span>
+            <span>Учеников в классе: <strong>{{ studentCountDisplay }}</strong></span>
           </div>
 
-          <p class="chart-title">Средний результат, % от максимума за задание</p>
-          <div class="bar-chart">
+          <p class="chart-title">{{ chartTitle }}</p>
+          <div v-if="chartData.length" class="bar-chart">
             <div v-for="bar in chartData" :key="bar.label" class="bar-col">
               <div class="bar-track">
                 <div class="bar-fill" :style="{ height: bar.value + '%' }"></div>
@@ -134,7 +134,8 @@
               <span class="bar-label">{{ bar.label }}</span>
             </div>
           </div>
-          <p class="chart-axis-label">Номер задания</p>
+          <p v-else class="empty-text">Статистика по темам пока формируется.</p>
+          <p class="chart-axis-label">{{ axisLabel }}</p>
         </section>
       </div>
     </main>
@@ -157,11 +158,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { apiClient } from '../api/client'
 
 const router = useRouter()
+const route = useRoute()
 
+const classId = computed(() => (route.params.id as string) || '')
 const className = '6А'
 const classCode = '19FHBD6G'
 const copied = ref(false)
@@ -178,7 +182,12 @@ const events = ref([
   { time: '14:09:23', student: 'Фамильевич И. О.', action: 'Переключение вкладки браузера' }
 ])
 
-const chartData = [
+const averageScoreText = ref('5,0')
+const studentCountDisplay = ref<number | string>(1)
+const chartTitle = ref('Средний результат, % от максимума за тему')
+const axisLabel = ref('Темы заданий')
+
+const defaultChartData = [
   { label: '1.1', value: 80 },
   { label: '1.2', value: 70 },
   { label: '1.3', value: 65 },
@@ -193,6 +202,49 @@ const chartData = [
   { label: '3.3', value: 66 },
   { label: '3.4', value: 74 }
 ]
+
+const chartData = ref<{ label: string; value: number }[]>([...defaultChartData])
+
+async function fetchStats() {
+  if (!classId.value) return
+  try {
+    const res = await apiClient.get(`/classes/${encodeURIComponent(classId.value)}/stats`)
+    if (res.data) {
+      if (res.data.averageScore !== null && res.data.averageScore !== undefined) {
+        averageScoreText.value = Number(res.data.averageScore).toFixed(1).replace('.', ',')
+      } else {
+        averageScoreText.value = '—'
+      }
+
+      if (res.data.studentCount !== undefined) {
+        studentCountDisplay.value = res.data.studentCount
+      }
+
+      if (Array.isArray(res.data.topics) && res.data.topics.length > 0) {
+        chartData.value = res.data.topics.map((t: { name: string; averageScore: number }) => {
+          const raw = Number(t.averageScore) || 0
+          const pct = raw <= 1.0 ? raw * 100 : raw
+          return {
+            label: t.name,
+            value: Math.min(100, Math.max(0, Math.round(pct)))
+          }
+        })
+      }
+    }
+  } catch {
+    // При отсутствии сети или данных сохраняем безопасный fallback
+  }
+}
+
+watch(activeTab, (tab) => {
+  if (tab === 'stats') {
+    void fetchStats()
+  }
+})
+
+onMounted(() => {
+  void fetchStats()
+})
 
 function copyCode() {
   navigator.clipboard?.writeText(classCode)
