@@ -26,6 +26,10 @@ func TestTokenManagerIssueAndParse(t *testing.T) {
 		t.Fatalf("unexpected access claims: %#v", accessClaims)
 	}
 
+	if accessClaims.SessionID != pair.RefreshSessionID.String() {
+		t.Fatal("access token does not reference its auth session")
+	}
+
 	refreshClaims, err := manager.Parse(pair.RefreshToken, RefreshToken)
 	if err != nil {
 		t.Fatalf("Parse(refresh) error = %v", err)

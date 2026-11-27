@@ -110,6 +110,8 @@ services:
       MINIO_SECRET_KEY: minioadminpassword
       MINIO_SECURE: "false"
       KAFKA_BROKERS: kafka:9092
+      YANDEX_API_KEY: ${YANDEX_API_KEY:-}
+      YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -117,6 +119,19 @@ services:
         condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
+    networks:
+      - niko_net
+
+  chat-orchestrator:
+    build: ./backend/chat_orchestrator
+    restart: unless-stopped
+    environment:
+      CHAT_BIND_IP: 0.0.0.0
+      CHAT_PORT: 4000
+      CHAT_CORE_URL: http://core-backend:8080
+      CHAT_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:5173,http://127.0.0.1,http://127.0.0.1:5173}
+    depends_on:
+      - core-backend
     networks:
       - niko_net
 
