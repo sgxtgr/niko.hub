@@ -281,6 +281,7 @@ import { useRouter } from 'vue-router'
 import { useTestStore, type TestMode } from '../stores/testStore'
 import { syncAnswersBatch } from '../api/answerSync'
 import { useAiChatSocket } from '../api/aiChatSocket'
+import { useProctoring } from '../proctoring/useProctoring'
 
 interface Question {
   id: string
@@ -302,7 +303,7 @@ interface ComplexBlock {
   questions: Question[]
 }
 
-const STORAGE_KEY = 'niko_answers_v2'
+
 const BLOCK_SECONDS = 20 * 60 // 20 минут на блок
 
 const store = useTestStore()
@@ -375,6 +376,7 @@ const blocks: ComplexBlock[] = [
 
 const currentBlockIndex = ref(0)
 const isFinished = ref(false)
+const { restoreCachedAnswers, clearCachedAnswers } = useProctoring({ isFinished })
 const showBlockModal = ref(false)
 
 // Состояния Тренировки
@@ -464,7 +466,6 @@ function switchMode(newMode: TestMode) {
 function onAnswerInput(questionId: string, value: string) {
   store.setAnswer(questionId, value)
   checkStatus.value[questionId] = null
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(store.answers))
 }
 
 function checkAnswer() {
@@ -524,6 +525,7 @@ function confirmFinishBlock() {
     timeLeft.value = BLOCK_SECONDS
   } else {
     stopTimer()
+    clearCachedAnswers()
     isFinished.value = true
   }
 }
@@ -542,7 +544,7 @@ function restartAll() {
   store.answers = {}
   checkStatus.value = {}
   shownSolutions.value = {}
-  localStorage.removeItem(STORAGE_KEY)
+  clearCachedAnswers()
   if (store.mode === 'simulation') {
     timeLeft.value = BLOCK_SECONDS
     startTimer()
@@ -557,13 +559,9 @@ function sendAiMessage() {
 }
 
 onMounted(() => {
-  const saved = localStorage.getItem(STORAGE_KEY)
+  const saved = restoreCachedAnswers()
   if (saved) {
-    try {
-      store.answers = JSON.parse(saved)
-    } catch {
-      localStorage.removeItem(STORAGE_KEY)
-    }
+    store.answers = saved
   }
   if (store.mode === 'simulation') {
     startTimer()
