@@ -1,159 +1,107 @@
 # 🎓 Тренажерная веб-платформа подготовки к НИКО (NIKO.hub)
 
-![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white)
-![Elixir](https://img.shields.io/badge/Elixir-4B275F?style=for-the-badge&logo=elixir&logoColor=white)
-![Vue.js](https://img.shields.io/badge/Vue.js-35495E?style=for-the-badge&logo=vuedotjs&logoColor=4FC08D)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
-![Kafka](https://img.shields.io/badge/Apache_Kafka-231F20?style=for-the-badge&logo=apachekafka&logoColor=white)
-![MinIO](https://img.shields.io/badge/MinIO-C7202C?style=for-the-badge&logo=minio&logoColor=white)
+[![Go](https://img.shields.io/badge/Go-1.22+-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
+[![Vue 3](https://img.shields.io/badge/Vue.js-3.x-35495E?style=for-the-badge&logo=vuedotjs&logoColor=4FC08D)](https://vuejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Kafka](https://img.shields.io/badge/Apache_Kafka-7.x-231F20?style=for-the-badge&logo=apachekafka&logoColor=white)](https://kafka.apache.org/)
+[![Docker Compose](https://img.shields.io/badge/Docker_Compose-v2-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-**Дисциплина:** Разработка IT-проектов (МАИ, 8 институт)  
-**Команда разработчиков:** №3.1  
-**Заказчик:** Команда Надзора 0.1 (Рособрнадзор)
+> **Дисциплина:** Разработка IT-проектов (МАИ, Институт №8 «Компьютерные науки»)  
+> **Команда:** №3.1  
+> **Заказчик:** Рособрнадзор (Команда Надзора 0.1 — Аккредитация и тех. аудит)  
+> **Техническое задание:** ТВП НИКО.ТЗ.001 v1.3
 
 ---
 
 ## 🎯 О проекте
 
-**NIKO.hub** — это устойчивая микросервисная веб-платформа для автоматизации самоподготовки учащихся 6–10 классов к национальным исследованиям качества образования (НИКО). Платформа специализируется на отработке метапредметных навыков по ключевым направлениям функциональной грамотности (математическая, естественно-научная, финансовая).
+**NIKO.hub** — микросервисная программная платформа для автоматизации самоподготовки учащихся 6–10 классов к Национальным исследованиям качества образования (НИКО; НСИ). Платформа реализует диагностику метапредметных умений по математической, естественно-научной и финансовой грамотности.
 
-### 🔑 Ключевые возможности:
-* **Адаптивная лента (RecSys):** Динамический подбор заданий на основе текущего уровня знаний и истории ошибок.
-* **Интерактивный ИИ-репетитор:** Полнодуплексный мини-чат на WebSockets, предоставляющий 4 уровня пошаговых подсказок (без раскрытия ответов) на базе RAG и LLM.
-* **Два режима работы:** Свободная тренировка с разборами и строгая симуляция экзамена с неагрессивным таймером.
-* **Клиентский прокторинг:** Жесткий контроль академической честности (фиксация смены вкладок, потери фокуса, блокировка буфера обмена).
-* **Отказоустойчивость:** Локальное кэширование вводимых ответов при обрывах интернета до 15 минут с последующей идемпотентной синхронизацией.
-* **Изолированный аудит:** Выделенный Read-Only шлюз для систем Рособрнадзора (доступ к логам и деперсонализированным SQL-витринам по 152-ФЗ).
+### Ключевые возможности
 
----
-
-## 🏗 Архитектура платформы
-
-Проект построен на базе распределенной микросервисной архитектуры с событийно-ориентированным взаимодействием (Pub/Sub). 
-
-![Архитектура NIKO.hub](docs/architecture.png)
-
-### 🛠 Технологический стек
-*   **Архитектура и API:** Микросервисы, REST API (OpenAPI 3.1, Scalar), WebSockets
-*   **Backend & AI:** Go (Gin / Fiber / Echo, pgx / SQLX), Elixir + OTP (акторная модель), LLM API, RAG
-*   **Frontend & AppSec:** Vue.js, TypeScript, Pinia, Chart.js / ECharts, Browser API (прокторинг)
-*   **Базы данных, хранилища и брокеры:** PostgreSQL, MinIO (S3) с Bucket Versioning, Apache Kafka
-*   **Data & QA:** Python (Pandas, NumPy, Faker, Pytest, Locust), Go (`go test`), JMeter
-*   **Инфраструктура и DevOps:** Docker, Docker Compose, Nginx (API Gateway, Rate Limiting), GitHub Actions (CI/CD)
-*   **Дизайн и контент:** Figma, Typst (оцифровка заданий), JSON
+* **Два режима тестирования:**
+  * *«Тренировка»* — свободное решение задач с мгновенным показом эталонных ответов и разборов.
+  * *«Симуляция»* — контрольный экзамен с обратным отсчётом таймера, отложенным показом баллов и античитом.
+* **Адаптивная лента (RecSys):** Динамический подбор заданий на основе карты компетенций, уровня подготовки и истории типичных ошибок учащегося.
+* **Интерактивный ИИ-репетитор:** Полнодуплексный чат по протоколу WebSockets, предоставляющий 4 уровня наводящих подсказок без раскрытия прямого решения.
+* **Клиентский прокторинг:** Фиксация потери фокуса окна, смены вкладок и перехват системного буфера обмена с логированием инцидентов для учителя.
+* **Отказоустойчивость сессий (AC-02):** Локальное кэширование вводимых ответов при обрыве связи до 15 минут с последующей идемпотентной синхронизацией.
+* **Витрина внешнего аудита (Надзор):** Выделенный Read-Only контур экспорта деперсонализированных данных (152-ФЗ) со строгой схемой валидации (`schema_nadzor_v03.json`).
 
 ---
 
-## 👥 Состав команды
+## 🏗 Архитектура системы
 
-Для обеспечения параллельной разработки команда из 10 человек разделена на 4 функциональных департамента.
+Платформа построена по распределённой микросервисной архитектуре с разделением OLTP-нагрузки и аналитического контура:
 
-### 1. Департамент архитектуры и серверной разработки
-| Участник | Роли в проекте |
-| :--- | :--- |
-| **Сагиров Т.И.** | Team Lead, DevOps & CI/CD Engineer, Technical Writer |
-| **Конкин А.М.** | System Analyst, Backend Developer (Go) |
-| **Васильев Н.Г.** | Core Backend Developer, Security Engineer |
-
-### 2. Департамент ИИ, данных и обеспечения качества
-| Участник | Роли в проекте |
-| :--- | :--- |
-| **Щеголев Т.Д.** | AI Agent Engineer (Elixir/OTP), Highload Backend Developer |
-| **Штыков В.С.** | Data Analyst, Recommendation Systems Engineer |
-| **Аникина А.А.** | QA Automation & Load Testing Engineer |
-
-### 3. Департамент клиентской разработки
-| Участник | Роли в проекте |
-| :--- | :--- |
-| **Салюков Н.А.** | Core Frontend Developer (Плеер тестирования, SPA) |
-| **Герасимов В.С.** | Frontend Developer (Интерфейс учителя, Дашборды) |
-| **Самитов И.И.** | Client-Side AppSec Engineer, Frontend Developer |
-
-### 4. Департамент продукта и контента
-| Участник | Роли в проекте |
-| :--- | :--- |
-| **Соловьев Д.В.** | UX/UI Designer, Content Engineer (Typst) |
+* **API Gateway (Nginx):** единая точка входа, терминация TLS, Rate Limiting (до 120 req/min), маршрутизация запросов к сервисам.
+* **Core Backend (Go / Gin):** управление экзаменационными сессиями, приём ответов, аутентификация (JWT + HTTP-only cookies) и ролевая модель RBAC.
+* **RecSys Service (Go):** фоновая обработка событий через Transactional Outbox, выдача персональных рекомендаций и сбор аналитики классов.
+* **Chat Orchestrator:** поддержание длительных WebSocket-соединений и in-memory оркестрация контекста диалогов с внешними LLM API.
+* **PostgreSQL:** персистентное реляционное хранилище пользователей, вариантов КИМ и журнала сдач.
+* **Apache Kafka:** асинхронная шина событий для телеметрии прокторинга и аналитики.
+* **MinIO (S3):** версионированное хранилище статических медиаматериалов и JSON-пакетов заданий.
 
 ---
-*Документация и спецификации API находятся в папке `/docs`.*
 
-## 🚀 Core backend
+## ⚡ Быстрый старт
 
-В репозитории находится первый backend-инкремент: Core-сервис на Go с PostgreSQL,
-JWT-аутентификацией и RBAC. Общая схема БД и
-[контракт OpenAPI](docs/openapi.yaml) основаны на
-[ARCH-01 (PR #80)](https://github.com/sgxtgr/niko.hub/pull/80).
-
-### Что реализовано
-
-* регистрация с обязательным `displayName` и вход по email/паролю, пароли хэшируются bcrypt (cost 12);
-* access JWT на 30 минут и refresh JWT на срок до 7 дней в `HttpOnly` cookie с `SameSite=Strict`;
-* серверные refresh-сессии, ротация токена при обновлении и отзыв при выходе;
-* роли `student`, `teacher`, `admin`;
-* поля JSON в camelCase, ошибки в формате `application/problem+json`;
-* middleware аутентификации, RBAC и валидации UUID в `Idempotency-Key`;
-* строгий CORS allowlist с поддержкой credential-запросов frontend;
-* liveness/readiness endpoints, graceful shutdown и request ID;
-* общая SQL-схема ARCH-01, Docker Compose и unit-тесты security-компонентов.
-
-Новая учётная запись всегда получает роль `student`. Назначение привилегированных
-ролей намеренно не выставлено в публичный API; до появления административного
-контура это делается оператором напрямую в БД.
-
-### Подготовка схемы БД
-
-Для новой базы применяются миграции ARCH-01 и CORE-04 из `backend/migrations`.
-Порядок обновления существующей базы и запуск с MinIO и Kafka описаны в
-[инструкции CORE-04](docs/core-04.md).
-
-### Запуск через Docker Compose
-
-Для запуска с MinIO, Kafka и API Gateway выполните из корня репозитория:
-
+### 1. Клонирование и настройка окружения
 ```bash
-docker compose up --build
-```
-
-Gateway проксирует API на `http://localhost/api/v1/`. Для запуска только API и
-PostgreSQL выполните ту же команду из папки `backend`. В этом режиме API
-доступен на `http://localhost:8080`.
-
-Проверка сервиса при запуске из `backend`:
-
-```bash
-curl http://localhost:8080/health/ready
-```
-
-Регистрация (ключ идемпотентности должен быть UUID):
-
-```bash
-curl -i -X POST http://localhost:8080/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: 8b537b13-b7ab-4cf3-bdc8-26c506a4191c" \
-  -d '{"email":"student@example.com","password":"change-me-123","displayName":"Student"}'
-```
-
-Ответ содержит access token, а refresh token устанавливается в cookie. Для
-браузерного клиента запросы `refresh` и `logout` должны отправляться с
-credentials. В production необходимо задать случайный `JWT_SECRET` длиной не
-менее 32 символов, включить `COOKIE_SECURE=true` и завершать TLS на gateway.
-
-### Локальная разработка без Docker
-
-Требуются Go 1.27+ и PostgreSQL 17+. Выполните в папке `backend`:
-
-```bash
+git clone https://github.com/sgxtgr/niko.hub.git
+cd niko.hub
 cp .env.example .env
-set -a
-. ./.env
-set +a
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "${CORE_SCHEMA_FILE:-migrations/000001_initial_schema.up.sql}"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/000002_core04_outbox.up.sql
-go mod download
-go test ./...
-go run ./cmd/api
 ```
 
-Конфигурация читается из переменных окружения; файл `.env` самим приложением не
-загружается. Полный перечень переменных приведён в
-[`backend/.env.example`](backend/.env.example).
+### 2. Запуск сервисов
+```bash
+docker compose up -d --build
+```
+
+### 3. Маршруты и локальные порты
+| Сервис | Точка входа | Описание |
+| :--- | :--- | :--- |
+| **Frontend SPA** | `http://localhost:5173` | Интерфейс тестирования, плеер заданий и дашборд учителя |
+| **API Gateway** | `http://localhost/` | Проксирование `/api/v1/`, `/recommendations` и WebSocket `/chat/stream` |
+| **Core API** | `http://localhost:8080` | Ядро системы (проверка готовности: `GET /health/ready`) |
+| **RecSys API** | `http://localhost:8082` | Микросервис рекомендаций и статистики |
+| **MinIO Console**| `http://localhost:9001` | Панель управления объектным хранилищем КИМ |
+
+---
+
+## 📂 Структура репозитория
+
+* `backend/core` — основной сервис бизнес-логики и аутентификации (Go).
+* `backend/recsys` — микросервис рекомендательной системы и витрин (Go).
+* `backend/chat_orchestrator` — WebSocket-шлюз диалогов с ИИ.
+* `backend/migrations` — SQL-миграции схем базы данных.
+* `frontend` — клиентское SPA-приложение (Vue 3, Pinia, TypeScript).
+* `gateway` — конфигурация Nginx API Gateway.
+* `data/exports` — демонстрационные датасеты и витрины для Надзора (CSV).
+* `docs/openapi.yaml` — контракт взаимодействия API (OpenAPI 3.1).
+* `docs/data` — JSON-схемы валидации экспортных витрин (`schema_nadzor_v03.json`).
+* `docs/answers` — защитные аналитические материалы (A01–A05, G10).
+* `tests/load` — сценарии нагрузочного тестирования (Locust).
+
+---
+
+## 👥 Команда разработки (Группа №3.1)
+
+* **Сагиров Т. И.** — Team Lead, DevOps & CI/CD Engineer, Technical Writer
+* **Конкин А. М.** — System Analyst, Backend Developer (Go)
+* **Васильев Н. Г.** — Core Backend Developer, Security Engineer
+* **Щеголев Т. Д.** — AI Agent Engineer, Highload Backend Developer
+* **Штыков В. С.** — Data Analyst, Recommendation Systems Engineer
+* **Аникина А. А.** — QA Automation & Load Testing Engineer
+* **Салюков Н. А.** — Core Frontend Developer (Плеер тестирования, SPA)
+* **Герасимов В. С.** — Frontend Developer (Интерфейс учителя, Дашборды)
+* **Самитов И. И.** — Client-Side AppSec Engineer, Frontend Developer
+* **Соловьев Д. В.** — UX/UI Designer, Content Engineer (Typst)
+
+---
+
+## 📄 Ссылки на документацию
+* [Спецификация OpenAPI 3.1](docs/openapi.yaml)
+* [Контракт схемы витрины Надзора](docs/data/schema_nadzor_v03.json)
+* [Защитные материалы и ревизия ТЗ](docs/answers/konkin_defense_A01_A05_G10.md)
