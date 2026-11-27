@@ -19,8 +19,9 @@ const (
 )
 
 type Principal struct {
-	UserID uuid.UUID
-	Role   domain.Role
+	UserID    uuid.UUID
+	Role      domain.Role
+	SessionID uuid.UUID
 }
 
 func LimitRequestBody(maxBytes int64) gin.HandlerFunc {
@@ -106,7 +107,8 @@ func Authenticate(tokens *auth.TokenManager) gin.HandlerFunc {
 			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "access token is invalid")
 			return
 		}
-		c.Set(principalKey, Principal{UserID: userID, Role: claims.Role})
+		sessionID, _ := uuid.Parse(claims.SessionID)
+		c.Set(principalKey, Principal{UserID: userID, Role: claims.Role, SessionID: sessionID})
 		c.Next()
 	}
 }

@@ -67,6 +67,7 @@ def http_session():
     """Общая HTTP-сессия. Session сохраняет cookie между запросами —
     необходимо для refresh-флоу (cookie refresh_token, спека)."""
     session = requests.Session()
+    session.trust_env = False
     yield session
     session.close()
 

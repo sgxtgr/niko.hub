@@ -180,7 +180,7 @@ def check_no_5xx(environment, **kwargs):
         print("[AC-04-002] FAILED: процент 5xx превышает 0%")
     else:
         print("[AC-04-002] OK: 5xx = 0%")
-    entry = environment.stats.get("GET /tests/{test_id}", "GET")
+    entry = environment.stats.get("GET /tests/{test_id}")
     if entry:
         print(f"[AC-04-002] GET /tests: p95 = {entry.get_current_response_time_percentile(0.95):.0f} мс "
               f"(порог {P95_TTFB_GET_LIMIT_S * 1000:.0f} мс, NFR-01)")

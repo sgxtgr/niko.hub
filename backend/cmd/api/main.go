@@ -56,6 +56,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	httpapi.MountChat(router, tokens, database, materials, os.Getenv("YANDEX_API_KEY"), os.Getenv("YANDEX_FOLDER_ID"))
 	if len(cfg.KafkaBrokers) > 0 {
 		workerCtx, cancelWorkers := context.WithCancel(context.Background())
 		workersDone := make(chan struct{})
@@ -72,7 +73,7 @@ func run(logger *slog.Logger) error {
 	server := &http.Server{
 		Addr: cfg.HTTPAddr, Handler: router,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
-		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
+		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second,
 	}
 
 	serverErrors := make(chan error, 1)

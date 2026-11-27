@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "nadzor-v03",
+  "encoding": "UTF-8",
+  "format": "CSV",
+  "granularity": "one row per submitted work",
+  "source": "NIKO.hub Core API and anonymized synthetic test data",
+  "refresh": {
+    "mode": "batch",
+    "schedule": "after each analytical run",
+    "timestampField": "submitted_at"
+  },
+  "primaryKey": ["submission_id"],
+  "foreignKeys": [
+    {"field": "student_id", "reference": "pseudonymized profile registry"},
+    {"field": "test_id", "reference": "tests.id"},
+    {"field": "test_version_id", "reference": "test_versions.id"}
+  ],
+  "fields": [
+    {"name":"submission_id","type":"uuid","required":true,"description":"Stable identifier of one submitted work"},
+    {"name":"student_id","type":"string","required":true,"description":"Pseudonymous student identifier"},
+    {"name":"profile_level","type":"enum(beginner|intermediate|advanced)","required":true,"description":"Synthetic profile level"},
+    {"name":"test_id","type":"string","required":true,"description":"Logical KIM identifier"},
+    {"name":"test_version_id","type":"string","required":true,"description":"KIM version used by the session"},
+    {"name":"submitted_at","type":"datetime(ISO-8601 UTC)","required":true,"description":"Submission time"},
+    {"name":"mode","type":"enum(practice|simulation)","required":true,"description":"Testing mode"},
+    {"name":"status","type":"enum(processed|rejected)","required":true,"description":"Backend processing status"},
+    {"name":"primary_score","type":"integer","required":true,"description":"Score after automatic and manual grading"},
+    {"name":"maximum_score","type":"integer","required":true,"description":"Maximum score for the KIM version"},
+    {"name":"grading_status","type":"enum(checked|pending_expert_review)","required":true,"description":"Completion state of grading"},
+    {"name":"proctor_event_count","type":"integer","required":true,"description":"Number of persisted proctoring events for the session"},
+    {"name":"processing_latency_ms","type":"integer","required":true,"description":"Backend processing latency in milliseconds"},
+    {"name":"idempotency_replay_count","type":"integer","required":true,"description":"Count of accepted repeated deliveries"},
+    {"name":"source","type":"string","required":true,"description":"Dataset provenance label"}
+  ],
+  "validation": {
+    "unique": ["submission_id"],
+    "notNull": ["submission_id","student_id","test_id","test_version_id","submitted_at","status","primary_score","maximum_score"],
+    "checks": [
+      "primary_score >= 0",
+      "maximum_score > 0",
+      "primary_score <= maximum_score",
+      "proctor_event_count >= 0",
+      "processing_latency_ms >= 0",
+      "idempotency_replay_count >= 0",
+      "submitted_at is ISO-8601 UTC",
+      "status is processed or rejected",
+      "grading_status is checked or pending_expert_review"
+    ],
+    "referentialIntegrity": "Every test_version_id must belong to test_id. Every processed row must have a matching accepted submission in the source system.",
+    "checksum": "SHA-256 of the UTF-8 CSV bytes is recorded with each export manifest."
+  }
+}

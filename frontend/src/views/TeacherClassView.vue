@@ -9,7 +9,7 @@
         </div>
         <button
           class="btn-back"
-          @click="showEvents ? (showEvents = false) : router.push('/teacher')"
+          @click="showEvents ? (showEvents = false) : router.push({ name: 'teacher-home', query: demo ? { demo: '1' } : {} })"
         >
           {{ showEvents ? `← ${className} класс` : '← Мои классы' }}
         </button>
@@ -54,8 +54,8 @@
     <main v-else class="content">
       <div class="content-inner">
         <div class="class-header-row">
-          <h1 class="page-title">{{ className }} класс</h1>
-          <div class="class-code-box">
+          <h1 class="page-title">{{ className ? `${className} класс` : 'Класс' }}</h1>
+          <div v-if="classCode" class="class-code-box">
             <span>Код класса:</span>
             <button class="btn-code" @click="copyCode">
               <span>{{ copied ? 'Скопировано' : classCode }}</span>
@@ -84,7 +84,9 @@
 
         <!-- ВКЛАДКА: УЧЕНИКИ -->
         <section v-if="activeTab === 'students'">
-          <div v-if="students.length === 0" class="empty-class">
+          <p v-if="classLoading" role="status">Загрузка класса…</p>
+          <p v-else-if="classError" role="alert">{{ classError }}</p>
+          <div v-else-if="students.length === 0" class="empty-class">
             <p class="empty-text">В классе пока нет учеников.</p>
             <div class="invite-row">
               <span>Пригласите их по коду:</span>
@@ -108,10 +110,11 @@
               <input type="checkbox" />
               <span>{{ st.name }}</span>
               <span class="cell-bold">{{ st.score }}</span>
-              <button class="btn-olive" @click="showEvents = true">
+              <button v-if="demo" class="btn-olive" @click="showEvents = true">
                 Отчет по симуляции
               </button>
-              <button class="btn-danger" @click="studentToRemove = st">
+              <span v-else></span>
+              <button class="btn-danger" @click="studentToRemove = st; removeError = ''">
                 Удалить из класса
               </button>
             </div>
@@ -120,22 +123,20 @@
 
         <!-- ВКЛАДКА: СТАТИСТИКА -->
         <section v-else class="stats-section">
-          <div class="stats-summary">
-            <span>Средний балл: <strong>{{ averageScoreText }}</strong></span>
-            <span>Учеников в классе: <strong>{{ studentCountDisplay }}</strong></span>
+          <p v-if="demo">Демонстрационные данные</p>
+          <p v-if="statsLoading" role="status">Загрузка статистики…</p>
+          <div v-else-if="statsError">
+            <p role="alert">{{ statsError }}</p>
+            <button class="btn-olive" type="button" @click="statsAttempt++">Повторить</button>
           </div>
-
-          <p class="chart-title">{{ chartTitle }}</p>
-          <div v-if="chartData.length" class="bar-chart">
-            <div v-for="bar in chartData" :key="bar.label" class="bar-col">
-              <div class="bar-track">
-                <div class="bar-fill" :style="{ height: bar.value + '%' }"></div>
-              </div>
-              <span class="bar-label">{{ bar.label }}</span>
+          <template v-else-if="stats">
+            <div class="stats-summary">
+              <span>Средний балл: <strong>{{ averageLabel }}</strong></span>
+              <span>Учеников: <strong>{{ stats.studentCount }}</strong></span>
             </div>
-          </div>
-          <p v-else class="empty-text">Статистика по темам пока формируется.</p>
-          <p class="chart-axis-label">{{ axisLabel }}</p>
+            <ClassScoreChart v-if="scores.length" :title="chartTitle" :scores="scores" />
+            <p v-if="stats.topics.length === 0">Разбивка по темам пока недоступна.</p>
+          </template>
         </section>
       </div>
     </main>
@@ -143,13 +144,14 @@
     <!-- МОДАЛКА УДАЛЕНИЯ УЧЕНИКА -->
     <div v-if="studentToRemove" class="modal-backdrop">
       <div class="modal-card">
-        <button class="modal-close" @click="studentToRemove = null">✕</button>
+        <button class="modal-close" :disabled="removingStudent" @click="studentToRemove = null">✕</button>
         <h3>Удалить ученика?</h3>
         <p class="modal-text">
           Вы точно хотите удалить ученика <strong>{{ studentToRemove.name }}</strong> из класса {{ className }}?
           Прошлые результаты ученика сохранятся, но они больше не будут учитываться в статистике класса.
         </p>
-        <button class="btn-modal-delete" @click="confirmRemoveStudent">
+        <p v-if="removeError" role="alert">{{ removeError }}</p>
+        <button class="btn-modal-delete" :disabled="removingStudent" @click="confirmRemoveStudent">
           Удалить
         </button>
       </div>
@@ -158,104 +160,140 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { apiClient } from '../api/client'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getClassStats, listClasses, listClassStudents, removeClassStudent, type ClassStats } from '../api/management'
+import ClassScoreChart from '../components/ClassScoreChart.vue'
 
 const router = useRouter()
 const route = useRoute()
+const classId = computed(() => String(route.params.id ?? ''))
+const demo = computed(() => route.query.demo === '1' ||
+  (!localStorage.getItem('niko_access_token') && ['6a', '6b'].includes(classId.value)))
 
-const classId = computed(() => (route.params.id as string) || '')
-const className = '6А'
-const classCode = '19FHBD6G'
+const liveClassName = ref('')
+const liveClassCode = ref('')
+const className = computed(() => demo.value
+  ? String(history.state?.demoClassName || (classId.value === '6b' ? '6Б' : '6А'))
+  : liveClassName.value)
+const classCode = computed(() => demo.value
+  ? String(history.state?.demoInviteCode || (classId.value === '6b' ? '789GSFB3' : '19FHBD6G'))
+  : liveClassCode.value)
 const copied = ref(false)
 const activeTab = ref<'students' | 'stats'>('students')
 const showEvents = ref(false)
 
-const students = ref([
-  { id: 's1', name: 'Фамилия Имя Отчество', score: 5 }
-])
+const students = ref<{ id: string; name: string; score: number | string }[]>([])
+const classLoading = ref(false)
+const classError = ref('')
 
 const studentToRemove = ref<{ id: string; name: string } | null>(null)
+const removingStudent = ref(false)
+const removeError = ref('')
 
 const events = ref([
   { time: '14:09:23', student: 'Фамильевич И. О.', action: 'Переключение вкладки браузера' }
 ])
 
-const averageScoreText = ref('5,0')
-const studentCountDisplay = ref<number | string>(1)
-const chartTitle = ref('Средний результат, % от максимума за тему')
-const axisLabel = ref('Темы заданий')
+const stats = ref<ClassStats | null>(null)
+const statsLoading = ref(false)
+const statsError = ref('')
+const statsAttempt = ref(0)
+const scoreFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
+const averageLabel = computed(() => stats.value?.averageScore == null ? '—' : scoreFormat.format(stats.value.averageScore))
+const chartTitle = computed(() => stats.value?.topics.length ? 'Средний балл по темам' : 'Средний балл по классу')
+const scores = computed(() => {
+  if (!stats.value) return []
+  if (stats.value.topics.length) return stats.value.topics
+  if (stats.value.averageScore == null || stats.value.studentCount === 0) return []
+  return [{ name: className.value || 'Класс', averageScore: stats.value.averageScore }]
+})
 
-const defaultChartData = [
-  { label: '1.1', value: 80 },
-  { label: '1.2', value: 70 },
-  { label: '1.3', value: 65 },
-  { label: '1.4', value: 85 },
-  { label: '2.1', value: 75 },
-  { label: '2.2', value: 78 },
-  { label: '2.3', value: 60 },
-  { label: '2.4', value: 68 },
-  { label: '2.5', value: 80 },
-  { label: '3.1', value: 90 },
-  { label: '3.2', value: 62 },
-  { label: '3.3', value: 66 },
-  { label: '3.4', value: 74 }
-]
-
-const chartData = ref<{ label: string; value: number }[]>([...defaultChartData])
-
-async function fetchStats() {
-  if (!classId.value) return
+watch([classId, demo], async ([id, isDemo], _, onCleanup) => {
+  students.value = []
+  liveClassName.value = ''
+  liveClassCode.value = ''
+  classError.value = ''
+  studentToRemove.value = null
+  classLoading.value = !isDemo
+  if (isDemo) {
+    if (['6a', '6b'].includes(id)) students.value = [{ id: 's1', name: 'Фамилия Имя Отчество', score: 5 }]
+    return
+  }
+  const request = new AbortController()
+  onCleanup(() => request.abort())
   try {
-    const res = await apiClient.get(`/classes/${encodeURIComponent(classId.value)}/stats`)
-    if (res.data) {
-      if (res.data.averageScore !== null && res.data.averageScore !== undefined) {
-        averageScoreText.value = Number(res.data.averageScore).toFixed(1).replace('.', ',')
-      } else {
-        averageScoreText.value = '—'
-      }
-
-      if (res.data.studentCount !== undefined) {
-        studentCountDisplay.value = res.data.studentCount
-      }
-
-      if (Array.isArray(res.data.topics) && res.data.topics.length > 0) {
-        chartData.value = res.data.topics.map((t: { name: string; averageScore: number }) => {
-          const raw = Number(t.averageScore) || 0
-          const pct = raw <= 1.0 ? raw * 100 : raw
-          return {
-            label: t.name,
-            value: Math.min(100, Math.max(0, Math.round(pct)))
-          }
-        })
-      }
+    const [classes, members] = await Promise.all([
+      listClasses(request.signal),
+      listClassStudents(id, request.signal),
+    ])
+    if (request.signal.aborted) return
+    const current = classes.find((item) => item.id === id)
+    if (!current) {
+      classError.value = 'Класс не найден.'
+      return
     }
-  } catch {
-    // При отсутствии сети или данных сохраняем безопасный fallback
+    liveClassName.value = current.name
+    liveClassCode.value = current.inviteCode
+    students.value = members.map((item) => ({ id: item.id, name: item.displayName, score: '—' }))
+  } catch (error) {
+    if (!request.signal.aborted) classError.value = error instanceof Error ? error.message : 'Не удалось загрузить класс.'
+  } finally {
+    if (!request.signal.aborted) classLoading.value = false
   }
-}
+}, { immediate: true })
 
-watch(activeTab, (tab) => {
-  if (tab === 'stats') {
-    void fetchStats()
+watch([classId, demo, activeTab, statsAttempt], async ([id, isDemo, tab], _, onCleanup) => {
+  stats.value = null
+  statsError.value = ''
+  statsLoading.value = false
+  if (tab !== 'stats') return
+  if (isDemo) {
+    const sample = students.value.length > 0
+    stats.value = {
+      classId: id, studentCount: students.value.length, averageScore: sample ? 5 : null,
+      topics: sample ? [
+        { name: 'Математическая грамотность', averageScore: 6 },
+        { name: 'Финансовая грамотность', averageScore: 4 },
+      ] : [],
+    }
+    return
   }
-})
-
-onMounted(() => {
-  void fetchStats()
-})
+  const request = new AbortController()
+  onCleanup(() => request.abort())
+  statsLoading.value = true
+  try {
+    const result = await getClassStats(id, request.signal)
+    if (!request.signal.aborted) stats.value = result
+  } catch (error) {
+    if (!request.signal.aborted) statsError.value = error instanceof Error ? error.message : 'Не удалось загрузить статистику.'
+  } finally {
+    if (!request.signal.aborted) statsLoading.value = false
+  }
+}, { immediate: true })
 
 function copyCode() {
-  navigator.clipboard?.writeText(classCode)
+  navigator.clipboard?.writeText(classCode.value)
   copied.value = true
   window.setTimeout(() => (copied.value = false), 1500)
 }
 
-function confirmRemoveStudent() {
-  if (!studentToRemove.value) return
-  students.value = students.value.filter((s) => s.id !== studentToRemove.value?.id)
-  studentToRemove.value = null
+async function confirmRemoveStudent() {
+  if (!studentToRemove.value || removingStudent.value) return
+  const { id } = studentToRemove.value
+  const submittedClass = classId.value
+  removingStudent.value = true
+  removeError.value = ''
+  try {
+    if (!demo.value) await removeClassStudent(submittedClass, id)
+    if (classId.value !== submittedClass) return
+    students.value = students.value.filter((s) => s.id !== id)
+    studentToRemove.value = null
+  } catch (error) {
+    if (classId.value === submittedClass) removeError.value = error instanceof Error ? error.message : 'Не удалось удалить ученика.'
+  } finally {
+    removingStudent.value = false
+  }
 }
 </script>
 
@@ -479,56 +517,6 @@ function confirmRemoveStudent() {
   margin-bottom: 24px;
 }
 
-.chart-title {
-  font-size: 13px;
-  font-weight: 600;
-  margin: 0 0 12px;
-}
-
-.bar-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  height: 180px;
-  padding: 12px 12px 0;
-  border-left: 1.5px solid #888888;
-  border-bottom: 1.5px solid #888888;
-}
-
-.bar-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
-}
-
-.bar-track {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-}
-
-.bar-fill {
-  width: 100%;
-  background: #ceccb6;
-  border: 1px solid #8c8a78;
-  border-bottom: none;
-}
-
-.bar-label {
-  font-size: 11px;
-  color: #444444;
-  margin-top: 6px;
-}
-
-.chart-axis-label {
-  text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  margin-top: 10px;
-}
 
 /* События */
 .events-desc {

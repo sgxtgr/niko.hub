@@ -21,6 +21,7 @@
     <!-- Контент -->
     <main class="content">
       <div class="content-inner">
+        <p v-if="demo">Демонстрационные данные. Деактивация действует только в этом окне.</p>
         <!-- Вкладки -->
         <div class="tabs">
           <button
@@ -43,61 +44,58 @@
         <section v-if="activeTab === 'users'">
           <!-- Выпадающий фильтр по ролям -->
           <div class="filter-wrapper">
-            <button
-              class="filter-btn"
-              @click="isDropdownOpen = !isDropdownOpen"
-            >
-              <span class="filter-arrow">{{ isDropdownOpen ? '▲' : '▼' }}</span>
-              <span>{{ selectedRole }}</span>
-            </button>
-
-            <div v-if="isDropdownOpen" class="filter-dropdown">
-              <button
-                v-for="role in roleOptions"
-                :key="role"
-                class="dropdown-item"
-                :class="{ active: selectedRole === role }"
-                @click="selectRole(role)"
-              >
-                {{ role }}
-              </button>
-            </div>
+            <label for="user-role">Роль</label>
+            <select id="user-role" v-model="selectedRole" class="filter-btn" :disabled="saving" @change="offset = 0">
+              <option value="">Все роли</option>
+              <option v-for="(label, role) in roleLabels" :key="role" :value="role">{{ label }}</option>
+            </select>
           </div>
 
+          <p v-if="notice" role="status">{{ notice }}</p>
+          <p v-if="loading" role="status">Загрузка пользователей…</p>
+          <div v-else-if="listError">
+            <p role="alert">{{ listError }}</p>
+            <button class="filter-btn" type="button" @click="loadAttempt++">Повторить</button>
+            <RouterLink :to="{ name: 'admin-home', query: { demo: '1' } }">Открыть демо</RouterLink>
+          </div>
+          <p v-else-if="filteredUsers.length === 0">Пользователи не найдены.</p>
           <!-- Таблица пользователей -->
-          <div class="users-head">
-            <span></span>
-            <span>Логин</span>
-            <span>Роль</span>
-            <span>Статус уч. записи</span>
-            <span>Классы</span>
-            <span></span>
+          <div v-else class="users-table">
+            <table aria-label="Пользователи">
+              <thead>
+                <tr>
+                  <th scope="col">Логин</th><th scope="col">Роль</th>
+                  <th scope="col">Статус уч. записи</th><th scope="col">Действие</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in filteredUsers" :key="user.id">
+                  <th scope="row">{{ user.email }}</th>
+                  <td>{{ roleLabels[user.role] }}</td>
+                  <td>{{ user.isActive ? 'Активна' : 'Деактивирована' }}</td>
+                  <td>
+                    <button
+                      v-if="user.isActive"
+                      class="btn-deactivate"
+                      :aria-label="`Деактивировать ${user.email}`"
+                      @click="askToDeactivate(user)"
+                    >
+                      Деактивировать
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-
-          <div
-            v-for="user in filteredUsers"
-            :key="user.login"
-            class="users-row"
-          >
-            <input type="checkbox" />
-            <span>{{ user.login }}</span>
-            <span>{{ user.role }}</span>
-            <span>{{ user.active ? 'Активна' : 'Деактивирована' }}</span>
-            <span>{{ user.classes }}</span>
-            <div class="action-cell">
-              <button
-                v-if="user.active"
-                class="btn-deactivate"
-                @click="userToDeactivate = user"
-              >
-                Деактивировать
-              </button>
-            </div>
+          <div v-if="!demo && !loading && !listError && total > pageSize" class="pagination">
+            <button class="filter-btn" :disabled="offset === 0 || saving" @click="offset -= pageSize">Назад</button>
+            <span>{{ offset + 1 }}–{{ Math.min(offset + pageSize, total) }} из {{ total }}</span>
+            <button class="filter-btn" :disabled="offset + pageSize >= total || saving" @click="offset += pageSize">Далее</button>
           </div>
         </section>
 
         <!-- ВКЛАДКА: СИСТЕМНЫЕ ЛОГИ -->
-        <section v-else>
+        <section v-else-if="demo">
           <div class="logs-head">
             <span>Время</span>
             <span>Событие</span>
@@ -108,80 +106,140 @@
             <span>{{ log.event }}</span>
           </div>
         </section>
+        <p v-else>Интерфейс системных логов пока не подключён к серверу.</p>
       </div>
     </main>
 
     <!-- МОДАЛКА ДЕАКТИВАЦИИ -->
-    <div v-if="userToDeactivate" class="modal-backdrop">
-      <div class="modal-card">
-        <button class="modal-close" @click="userToDeactivate = null">✕</button>
-        <h3>Деактивация учетной записи</h3>
+    <dialog ref="confirmDialog" class="modal-card" aria-labelledby="deactivation-title" @cancel="onCancel">
+      <form v-if="userToDeactivate" @submit.prevent="confirmDeactivate">
+        <h3 id="deactivation-title">Деактивация учётной записи</h3>
         <p class="modal-text">
           Вы точно хотите деактивировать учетную запись пользователя
-          <strong>{{ userToDeactivate.login }}</strong>?
+          <strong>{{ userToDeactivate.email }}</strong>?
         </p>
-        <button class="btn-modal-confirm" @click="confirmDeactivate">
-          Деактивировать
-        </button>
-      </div>
-    </div>
+        <p v-if="saveError" role="alert">{{ saveError }}</p>
+        <div class="dialog-actions">
+          <button class="filter-btn" type="button" autofocus :disabled="saving" @click="confirmDialog?.close()">Отмена</button>
+          <button class="btn-modal-confirm" type="submit" :disabled="saving">
+            {{ saving ? 'Сохранение…' : 'Подтвердить деактивацию' }}
+          </button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
-
-interface AdminUser {
-  login: string
-  role: 'Ученик' | 'Учитель' | 'Администратор'
-  active: boolean
-  classes: string
-}
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { deactivateUser, listUsers, type ManagedUser, type UserRole } from '../api/management'
+import { ApiError } from '../api/types'
 
 const router = useRouter()
+const route = useRoute()
+const hadSession = Boolean(localStorage.getItem('niko_access_token'))
+const demo = computed(() => route.query.demo === '1' || !hadSession)
 
 const activeTab = ref<'users' | 'logs'>('users')
-const isDropdownOpen = ref(false)
-const selectedRole = ref<string>('Все роли')
-const roleOptions = ['Все роли', 'Учитель', 'Ученик', 'Администратор']
+const selectedRole = ref<UserRole | ''>('')
+const roleLabels: Record<UserRole, string> = { teacher: 'Учитель', student: 'Ученик', admin: 'Администратор' }
+const pageSize = 20
+const offset = ref(0)
+const total = ref(0)
+const loading = ref(false)
+const listError = ref('')
+const loadAttempt = ref(0)
+const saving = ref(false)
+const saveError = ref('')
+const notice = ref('')
+const confirmDialog = ref<HTMLDialogElement | null>(null)
 
-const users = ref<AdminUser[]>([
-  { login: 'stud1', role: 'Ученик', active: true, classes: '6А' },
-  { login: 'stud2', role: 'Ученик', active: true, classes: '6Б' },
-  { login: 'teach1', role: 'Учитель', active: true, classes: '6А, 6Б' },
-  { login: 'admin1', role: 'Администратор', active: true, classes: '—' }
+const demoUsers = ref<ManagedUser[]>([
+  { id: 'stud1', email: 'stud1@example.test', displayName: 'Ученик 1', role: 'student', isActive: true },
+  { id: 'stud2', email: 'stud2@example.test', displayName: 'Ученик 2', role: 'student', isActive: true },
+  { id: 'teach1', email: 'teach1@example.test', displayName: 'Учитель', role: 'teacher', isActive: true },
+  { id: 'admin1', email: 'admin1@example.test', displayName: 'Администратор', role: 'admin', isActive: true },
 ])
+const users = ref<ManagedUser[]>([])
 
 const logs = ref<Array<{ time: string; event: string }>>([
   { time: '04:20:00', event: 'Система запущена' }
 ])
 
-const userToDeactivate = ref<AdminUser | null>(null)
+const userToDeactivate = ref<ManagedUser | null>(null)
 
 const filteredUsers = computed(() => {
-  if (selectedRole.value === 'Все роли') return users.value
-  return users.value.filter((u) => u.role === selectedRole.value)
+  if (!demo.value) return users.value
+  return demoUsers.value.filter((user) => !selectedRole.value || user.role === selectedRole.value)
 })
 
-function selectRole(role: string) {
-  selectedRole.value = role
-  isDropdownOpen.value = false
+watch([demo, selectedRole, offset, loadAttempt], async ([isDemo, role, pageOffset], _, onCleanup) => {
+  listError.value = ''
+  notice.value = ''
+  loading.value = !isDemo
+  if (isDemo) return
+  const request = new AbortController()
+  onCleanup(() => request.abort())
+  try {
+    const result = await listUsers(pageSize, pageOffset, role || undefined, request.signal)
+    if (request.signal.aborted) return
+    users.value = result.users
+    total.value = result.total
+    if (result.total > 0 && pageOffset >= result.total) {
+      offset.value = Math.floor((result.total - 1) / pageSize) * pageSize
+    }
+  } catch (error) {
+    if (request.signal.aborted) return
+    listError.value = error instanceof ApiError && [404, 405, 501].includes(error.status)
+      ? 'Сервер пока не предоставляет список пользователей.'
+      : error instanceof Error ? error.message : 'Не удалось загрузить пользователей.'
+  } finally {
+    if (!request.signal.aborted) loading.value = false
+  }
+}, { immediate: true })
+
+async function askToDeactivate(user: ManagedUser) {
+  userToDeactivate.value = user
+  saveError.value = ''
+  notice.value = ''
+  await nextTick()
+  confirmDialog.value?.showModal()
 }
 
-function confirmDeactivate() {
-  if (!userToDeactivate.value) return
+function onCancel(event: Event) {
+  if (saving.value) event.preventDefault()
+}
+
+async function confirmDeactivate() {
   const target = userToDeactivate.value
-  target.active = false
-
-  const now = new Date()
-  const timeStr = now.toTimeString().slice(0, 8)
-  logs.value.unshift({
-    time: timeStr,
-    event: `Деактивирована учетная запись ${target.login}`
-  })
-
-  userToDeactivate.value = null
+  if (!target || saving.value) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    if (demo.value) {
+      target.isActive = false
+      logs.value.unshift({
+        time: new Date().toTimeString().slice(0, 8),
+        event: `Деактивирована демонстрационная учётная запись ${target.email}`,
+      })
+    } else {
+      const updated = await deactivateUser(target.id)
+      users.value = users.value.map((user) => user.id === updated.id ? updated : user)
+      if (updated.id !== target.id || updated.isActive) {
+        saveError.value = 'Сервер не подтвердил деактивацию.'
+        return
+      }
+    }
+    confirmDialog.value?.close()
+    notice.value = `Учётная запись ${target.email} деактивирована.`
+  } catch (error) {
+    saveError.value = error instanceof ApiError && [404, 405, 501].includes(error.status)
+      ? 'Сервер не выполнил деактивацию. Статус в списке не изменён.'
+      : error instanceof Error ? error.message : 'Не удалось деактивировать учётную запись.'
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -299,8 +357,9 @@ function confirmDeactivate() {
 
 /* Фильтр по ролям */
 .filter-wrapper {
-  position: relative;
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 16px;
 }
 
@@ -315,74 +374,50 @@ function confirmDeactivate() {
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  min-width: 150px;
 }
 
-.filter-arrow {
-  font-size: 11px;
+.users-table {
+  overflow-x: auto;
 }
 
-.filter-dropdown {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  width: 180px;
-  background: #bab79e;
-  border: 1.5px solid #333333;
-  border-radius: 6px;
-  overflow: hidden;
-  z-index: 20;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-}
-
-.dropdown-item {
-  display: block;
+.users-table table {
   width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 6px;
   text-align: left;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid #d5d3c0;
-  padding: 9px 14px;
   font-size: 14px;
-  cursor: pointer;
 }
 
-.dropdown-item:last-child {
-  border-bottom: none;
-}
-
-.dropdown-item:hover,
-.dropdown-item.active {
-  background: #a9a68d;
-}
-
-/* Таблица пользователей */
-.users-head,
-.users-row {
-  display: grid;
-  grid-template-columns: 34px 110px 140px 160px 1fr 145px;
-  align-items: center;
-  gap: 10px;
+.users-table th, .users-table td {
   padding: 8px 12px;
 }
 
-.users-head,
+.users-table tbody tr {
+  background: #dcdac8;
+}
+
+.users-table tbody th {
+  overflow-wrap: anywhere;
+}
+
+.pagination, .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 .logs-head {
   font-size: 13px;
   color: #444444;
 }
 
-.users-row,
 .logs-row {
   background: #dcdac8;
   border-radius: 6px;
   margin-bottom: 6px;
   font-size: 14px;
-}
-
-.action-cell {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .btn-deactivate {
@@ -408,14 +443,8 @@ function confirmDeactivate() {
 }
 
 /* Модалка */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
+.modal-card::backdrop {
   background: rgba(0, 0, 0, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
 }
 
 .modal-card {
@@ -424,17 +453,8 @@ function confirmDeactivate() {
   border: 1.5px solid #222222;
   border-radius: 8px;
   padding: 24px 28px;
-  width: 390px;
-}
-
-.modal-close {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
+  width: min(390px, calc(100% - 32px));
+  box-sizing: border-box;
 }
 
 .modal-card h3 {
@@ -449,8 +469,6 @@ function confirmDeactivate() {
 }
 
 .btn-modal-confirm {
-  display: block;
-  margin: 0 auto;
   background: #b8b59f;
   border: 1.5px solid #222222;
   border-radius: 6px;
