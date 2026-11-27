@@ -36,8 +36,8 @@ func TestChatAuthorization(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name, path, method, token, body string
-		active                         bool
-		status                         int
+		active                          bool
+		status                          int
 	}{
 		{"missing", "/session", "GET", "", "", true, 401},
 		{"revoked", "/session", "GET", pair.AccessToken, "", false, 401},
