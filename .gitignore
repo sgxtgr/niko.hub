@@ -7,7 +7,7 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
-reports/
+/reports/
 tests/reports/
 load_report.html
 
