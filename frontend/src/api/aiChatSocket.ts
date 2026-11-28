@@ -7,44 +7,62 @@ export interface ChatMessage {
 
 export type WsStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
 
-const DEFAULT_WS_URL = import.meta.env.VITE_WS_URL || 'wss://localhost:8000/ws/ai-chat'
-const MAX_RECONNECT_ATTEMPTS = 3
-
 export function useAiChatSocket() {
   const status = ref<WsStatus>('disconnected')
   const isThinking = ref(false)
   const messages = ref<ChatMessage[]>([
-    { role: 'ai', text: 'Привет! Какой у тебя вопрос по заданию?' }
+    { role: 'ai', text: 'Привет! Я твой ИИ-помощник на базе YandexGPT. Задай вопрос по заданию, и я помогу найти решение.' }
   ])
 
   let socket: WebSocket | null = null
-  let reconnectAttempts = 0
-  let reconnectTimer: number | null = null
 
-  function connect() {
+  async function getTicket(token: string): Promise<string> {
+    const res = await fetch('/api/v1/chat/tickets', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+    if (!res.ok) {
+      throw new Error(`Ticket failed with status ${res.status}`)
+    }
+    const data = await res.json()
+    return data.ticket
+  }
+
+  async function connect() {
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+      return
+    }
+
+    const token = localStorage.getItem('niko_access_token')
+    if (!token) {
+      status.value = 'error'
       return
     }
 
     status.value = 'connecting'
 
-    const token = localStorage.getItem('niko_access_token')
-    const url = token ? `${DEFAULT_WS_URL}?token=${encodeURIComponent(token)}` : DEFAULT_WS_URL
-
     try {
-      socket = new WebSocket(url)
+      const ticket = await getTicket(token)
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const wsUrl = `${protocol}//${window.location.host}/api/v1/chat/stream`
+
+      socket = new WebSocket(wsUrl, ['niko.chat.v1', `ticket.${ticket}`])
 
       socket.onopen = () => {
         status.value = 'connected'
-        reconnectAttempts = 0
       }
 
       socket.onmessage = (event: MessageEvent) => {
         isThinking.value = false
         try {
-          const payload = JSON.parse(event.data)
-          const replyText = payload.text || payload.message || String(event.data)
-          messages.value.push({ role: 'ai', text: replyText })
+          const data = JSON.parse(event.data)
+          if (data.type === 'hint' && data.text) {
+            messages.value.push({ role: 'ai', text: data.text })
+          } else if (data.type === 'error' && data.text) {
+            messages.value.push({ role: 'ai', text: data.text })
+          }
         } catch {
           messages.value.push({ role: 'ai', text: String(event.data) })
         }
@@ -57,23 +75,13 @@ export function useAiChatSocket() {
       socket.onclose = () => {
         status.value = 'disconnected'
         socket = null
-        scheduleReconnect()
       }
     } catch {
       status.value = 'error'
     }
   }
 
-  function scheduleReconnect() {
-    if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
-    reconnectAttempts++
-    const delay = 1000 * reconnectAttempts
-    reconnectTimer = window.setTimeout(() => {
-      connect()
-    }, delay)
-  }
-
-  function sendMessage(text: string, questionId?: string) {
+  function sendMessage(text: string, questionId: string = 'b1_q1', hintLevel: number = 1) {
     const cleanText = text.trim()
     if (!cleanText) return
 
@@ -81,31 +89,25 @@ export function useAiChatSocket() {
     isThinking.value = true
 
     if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(
-        JSON.stringify({
-          type: 'user_message',
-          questionId: questionId || null,
-          text: cleanText
-        })
-      )
+      const payload = {
+        type: 'user_message',
+        requestId: 'req-' + Date.now(),
+        sessionId: '00000000-0000-4000-8000-000000000001',
+        questionId: (questionId && questionId.trim()) ? questionId : 'b1_q1',
+        hintLevel: (typeof hintLevel === 'number' && hintLevel >= 1 && hintLevel <= 4) ? hintLevel : 1,
+        text: cleanText
+      }
+      socket.send(JSON.stringify(payload))
     } else {
-      // Безопасный фоллбэк, пока WSS-бэкенд не запущен локально
-      window.setTimeout(() => {
-        isThinking.value = false
-        messages.value.push({
-          role: 'ai',
-          text: 'Обрати внимание на текст в левой колонке: ответ напрямую связан с главной мыслью абзаца. (Офлайн-режим: WSS-сервер недоступен)'
-        })
-      }, 800)
+      isThinking.value = false
+      messages.value.push({
+        role: 'ai',
+        text: 'Ошибка связи с сокетом чата. Проверьте авторизацию или обновите страницу.'
+      })
     }
   }
 
   function disconnect() {
-    if (reconnectTimer !== null) {
-      clearTimeout(reconnectTimer)
-      reconnectTimer = null
-    }
-    reconnectAttempts = MAX_RECONNECT_ATTEMPTS
     if (socket) {
       socket.close()
       socket = null

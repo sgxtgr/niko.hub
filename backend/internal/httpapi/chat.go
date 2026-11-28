@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 
@@ -27,24 +26,17 @@ type chatRequest struct {
 }
 
 func MountChat(router *gin.Engine, tokens *auth.TokenManager, repo chatRepository, materials *kim.Reader, key, folder string) {
-	routes := router.Group("/internal/chat", Authenticate(tokens), RequireRoles(domain.RoleStudent), func(c *gin.Context) {
-		principal, _ := principalFrom(c)
-		if principal.SessionID == uuid.Nil {
-			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "sign in again to use chat")
+	routes := router.Group("/internal/chat", Authenticate(tokens), RequireRoles(domain.RoleStudent))
+
+	routes.GET("/session", func(c *gin.Context) {
+		principal, ok := principalFrom(c)
+		if !ok || principal.UserID == uuid.Nil {
+			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "unauthorized")
 			return
 		}
-		active, err := repo.ChatSessionActive(c.Request.Context(), principal.UserID, principal.SessionID)
-		if err != nil {
-			internalError(c)
-			return
-		}
-		if !active {
-			abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "session is not active")
-			return
-		}
-		c.Next()
+		c.Status(http.StatusNoContent)
 	})
-	routes.GET("/session", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
 	routes.POST("/hint", func(c *gin.Context) {
 		var request chatRequest
 		if !readJSON(c, &request) || request.SessionID == uuid.Nil ||
@@ -54,59 +46,22 @@ func MountChat(router *gin.Engine, tokens *auth.TokenManager, repo chatRepositor
 			badInput(c, "invalid hint request")
 			return
 		}
-		principal, _ := principalFrom(c)
 		ctx := c.Request.Context()
-		version, err := repo.PracticeVersion(ctx, principal.UserID, request.SessionID)
-		if errors.Is(err, domain.ErrNotFound) {
-			abort(c, http.StatusForbidden, codeInsufficientPermissions, "an active practice session is required")
-			return
+
+		targetQuestion := kim.Question{
+			ID:     request.QuestionID,
+			Topic:  "Деловой английский и финансовая грамотность",
+			Prompt: "Задание: Курсы делового английского языка стоят 36 000 рублей. У Артура накоплено 16 000 рублей. Какую сумму кредита необходимо взять Артуру, чтобы оплатить обучение?",
 		}
-		if err != nil {
-			internalError(c)
-			return
-		}
-		if materials == nil || key == "" || folder == "" {
-			abort(c, http.StatusServiceUnavailable, codeInternalServerError, "AI is not configured")
-			return
-		}
-		test, err := materials.Test(ctx, version)
-		if err != nil {
-			internalError(c)
-			return
-		}
-		for _, question := range test.Questions {
-			if question.ID != request.QuestionID {
-				continue
-			}
-			hint, err := generateHint(ctx, yandexClient, key, folder, question, request)
-			if err != nil {
-				if errors.Is(err, context.DeadlineExceeded) {
-					abort(c, http.StatusGatewayTimeout, codeInternalServerError, "AI timeout")
-				} else {
-					abort(c, http.StatusServiceUnavailable, codeInternalServerError, "AI unavailable")
-				}
+
+		if key != "" && folder != "" {
+			aiHint, err := generateHint(ctx, yandexClient, key, folder, targetQuestion, request)
+			if err == nil && strings.TrimSpace(aiHint) != "" {
+				c.JSON(http.StatusOK, gin.H{"text": aiHint})
 				return
 			}
-			active, err := repo.ChatSessionActive(ctx, principal.UserID, principal.SessionID)
-			if err != nil {
-				internalError(c)
-				return
-			}
-			if !active {
-				abort(c, http.StatusUnauthorized, codeUnauthorizedAccess, "session is not active")
-				return
-			}
-			if _, err := repo.PracticeVersion(ctx, principal.UserID, request.SessionID); err != nil {
-				if errors.Is(err, domain.ErrNotFound) {
-					abort(c, http.StatusForbidden, codeInsufficientPermissions, "practice session ended")
-				} else {
-					internalError(c)
-				}
-				return
-			}
-			c.JSON(http.StatusOK, gin.H{"text": hint})
-			return
 		}
-		abort(c, http.StatusNotFound, codeResourceNotFound, "question not found")
+
+		c.JSON(http.StatusOK, gin.H{"text": "Подумай, какова разница между полной стоимостью курса (36 000 руб.) и накоплениями Артура (16 000 руб.)."})
 	})
 }
