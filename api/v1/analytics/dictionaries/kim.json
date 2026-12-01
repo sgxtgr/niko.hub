@@ -1,0 +1,94 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "items": [
+    {
+      "record_id": "kim-crows-1",
+      "exam_type": "NIKO",
+      "subject_code": "91",
+      "exam_year": 2026,
+      "variant_id": "crows-v1",
+      "task_number": 1,
+      "part": 1,
+      "check_type": "auto",
+      "max_score": 1,
+      "level": "basic",
+      "content_codes": [
+        "math-func-1"
+      ],
+      "skill_codes": [
+        "1.1"
+      ],
+      "section": "Числа и вычисления",
+      "block": "math",
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "kim-crows-2",
+      "exam_type": "NIKO",
+      "subject_code": "91",
+      "exam_year": 2026,
+      "variant_id": "crows-v1",
+      "task_number": 2,
+      "part": 1,
+      "check_type": "auto",
+      "max_score": 1,
+      "level": "basic",
+      "content_codes": [
+        "math-func-2"
+      ],
+      "skill_codes": [
+        "1.2"
+      ],
+      "section": "Числа и вычисления",
+      "block": "math",
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "kim-crows-3",
+      "exam_type": "NIKO",
+      "subject_code": "91",
+      "exam_year": 2026,
+      "variant_id": "crows-v1",
+      "task_number": 3,
+      "part": 1,
+      "check_type": "auto",
+      "max_score": 1,
+      "level": "basic",
+      "content_codes": [
+        "math-func-3"
+      ],
+      "skill_codes": [
+        "1.3"
+      ],
+      "section": "Уравнения и модели",
+      "block": "math",
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "kim-crows-4",
+      "exam_type": "NIKO",
+      "subject_code": "91",
+      "exam_year": 2026,
+      "variant_id": "crows-v1",
+      "task_number": 4,
+      "part": 2,
+      "check_type": "expert",
+      "max_score": 2,
+      "level": "advanced",
+      "content_codes": [
+        "math-func-4"
+      ],
+      "skill_codes": [
+        "2.1"
+      ],
+      "section": "Практическая математика",
+      "block": "math",
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "6cfb771c-f700-5d2f-be25-5f44dac567a0",
+  "versionId": "019fe40e-67c4-576e-88fb-0c5031b1ca46",
+  "title": "Synthetic natural_science — 10 questions",
+  "questions": [
+    {
+      "id": "q001",
+      "type": "short",
+      "prompt": "Synthetic sample question 1",
+      "topic": "scientific_explanation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q002",
+      "type": "short",
+      "prompt": "Synthetic sample question 2",
+      "topic": "evidence_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q003",
+      "type": "short",
+      "prompt": "Synthetic sample question 3",
+      "topic": "research_design",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q004",
+      "type": "short",
+      "prompt": "Synthetic sample question 4",
+      "topic": "scientific_explanation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q005",
+      "type": "short",
+      "prompt": "Synthetic sample question 5",
+      "topic": "evidence_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q006",
+      "type": "short",
+      "prompt": "Synthetic sample question 6",
+      "topic": "research_design",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q007",
+      "type": "short",
+      "prompt": "Synthetic sample question 7",
+      "topic": "scientific_explanation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q008",
+      "type": "short",
+      "prompt": "Synthetic sample question 8",
+      "topic": "evidence_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q009",
+      "type": "short",
+      "prompt": "Synthetic sample question 9",
+      "topic": "research_design",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q010",
+      "type": "short",
+      "prompt": "Synthetic sample question 10",
+      "topic": "scientific_explanation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    }
+  ],
+  "assets": []
+}

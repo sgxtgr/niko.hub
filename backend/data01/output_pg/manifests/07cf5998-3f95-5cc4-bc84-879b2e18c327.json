@@ -1,0 +1,143 @@
+{
+  "id": "07cf5998-3f95-5cc4-bc84-879b2e18c327",
+  "versionId": "ad74389b-354e-558b-8dc2-2f4a03d3256b",
+  "title": "Synthetic mathematical — 15 questions",
+  "questions": [
+    {
+      "id": "q001",
+      "type": "short",
+      "prompt": "Synthetic sample question 1",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q002",
+      "type": "short",
+      "prompt": "Synthetic sample question 2",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q003",
+      "type": "short",
+      "prompt": "Synthetic sample question 3",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q004",
+      "type": "short",
+      "prompt": "Synthetic sample question 4",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q005",
+      "type": "short",
+      "prompt": "Synthetic sample question 5",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q006",
+      "type": "short",
+      "prompt": "Synthetic sample question 6",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q007",
+      "type": "short",
+      "prompt": "Synthetic sample question 7",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q008",
+      "type": "short",
+      "prompt": "Synthetic sample question 8",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q009",
+      "type": "short",
+      "prompt": "Synthetic sample question 9",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q010",
+      "type": "short",
+      "prompt": "Synthetic sample question 10",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q011",
+      "type": "short",
+      "prompt": "Synthetic sample question 11",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q012",
+      "type": "short",
+      "prompt": "Synthetic sample question 12",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q013",
+      "type": "short",
+      "prompt": "Synthetic sample question 13",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q014",
+      "type": "short",
+      "prompt": "Synthetic sample question 14",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q015",
+      "type": "short",
+      "prompt": "Synthetic sample question 15",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    }
+  ],
+  "assets": []
+}

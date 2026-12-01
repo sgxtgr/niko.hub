@@ -1,0 +1,27 @@
+{
+  "id": "6f3dc4a1-2fcc-5276-82cf-534a66b7defc",
+  "versionId": "1ca95fba-a58e-5d0d-ad48-5da97036e630",
+  "title": "Демонстрационная работа FR-10",
+  "questions": [
+    {
+      "id": "q001",
+      "type": "extended",
+      "topic": "budget",
+      "prompt": "Объясните, зачем семье планировать бюджет.",
+      "maxScore": 2,
+      "criteria": [
+        {
+          "id": "c1",
+          "label": "Указана цель планирования",
+          "maxScore": 1
+        },
+        {
+          "id": "c2",
+          "label": "Приведён пример расходов",
+          "maxScore": 1
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

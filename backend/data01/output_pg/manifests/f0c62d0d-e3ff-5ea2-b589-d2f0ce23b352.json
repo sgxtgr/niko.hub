@@ -1,0 +1,143 @@
+{
+  "id": "f0c62d0d-e3ff-5ea2-b589-d2f0ce23b352",
+  "versionId": "168b1370-77e4-56ee-b48c-da721cbd9a3a",
+  "title": "Synthetic financial — 15 questions",
+  "questions": [
+    {
+      "id": "q001",
+      "type": "short",
+      "prompt": "Synthetic sample question 1",
+      "topic": "budget",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q002",
+      "type": "short",
+      "prompt": "Synthetic sample question 2",
+      "topic": "savings",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q003",
+      "type": "short",
+      "prompt": "Synthetic sample question 3",
+      "topic": "financial_risks",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q004",
+      "type": "short",
+      "prompt": "Synthetic sample question 4",
+      "topic": "budget",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q005",
+      "type": "short",
+      "prompt": "Synthetic sample question 5",
+      "topic": "savings",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q006",
+      "type": "short",
+      "prompt": "Synthetic sample question 6",
+      "topic": "financial_risks",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q007",
+      "type": "short",
+      "prompt": "Synthetic sample question 7",
+      "topic": "budget",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q008",
+      "type": "short",
+      "prompt": "Synthetic sample question 8",
+      "topic": "savings",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q009",
+      "type": "short",
+      "prompt": "Synthetic sample question 9",
+      "topic": "financial_risks",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q010",
+      "type": "short",
+      "prompt": "Synthetic sample question 10",
+      "topic": "budget",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q011",
+      "type": "short",
+      "prompt": "Synthetic sample question 11",
+      "topic": "savings",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q012",
+      "type": "short",
+      "prompt": "Synthetic sample question 12",
+      "topic": "financial_risks",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q013",
+      "type": "short",
+      "prompt": "Synthetic sample question 13",
+      "topic": "budget",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q014",
+      "type": "short",
+      "prompt": "Synthetic sample question 14",
+      "topic": "savings",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q015",
+      "type": "short",
+      "prompt": "Synthetic sample question 15",
+      "topic": "financial_risks",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    }
+  ],
+  "assets": []
+}

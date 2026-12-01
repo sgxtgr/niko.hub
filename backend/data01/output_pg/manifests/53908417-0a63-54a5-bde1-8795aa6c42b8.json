@@ -1,0 +1,98 @@
+{
+  "id": "53908417-0a63-54a5-bde1-8795aa6c42b8",
+  "versionId": "66e9a025-ff06-58f5-bd9b-7ab307db92dd",
+  "title": "Synthetic mathematical — 10 questions",
+  "questions": [
+    {
+      "id": "q001",
+      "type": "short",
+      "prompt": "Synthetic sample question 1",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q002",
+      "type": "short",
+      "prompt": "Synthetic sample question 2",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q003",
+      "type": "short",
+      "prompt": "Synthetic sample question 3",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q004",
+      "type": "short",
+      "prompt": "Synthetic sample question 4",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q005",
+      "type": "short",
+      "prompt": "Synthetic sample question 5",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q006",
+      "type": "short",
+      "prompt": "Synthetic sample question 6",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q007",
+      "type": "short",
+      "prompt": "Synthetic sample question 7",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q008",
+      "type": "short",
+      "prompt": "Synthetic sample question 8",
+      "topic": "data_interpretation",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q009",
+      "type": "short",
+      "prompt": "Synthetic sample question 9",
+      "topic": "spatial_reasoning",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    },
+    {
+      "id": "q010",
+      "type": "short",
+      "prompt": "Synthetic sample question 10",
+      "topic": "quantities",
+      "maxScore": 1,
+      "correctAnswer": "1",
+      "explanation": "Synthetic fixture: expected value is 1."
+    }
+  ],
+  "assets": []
+}

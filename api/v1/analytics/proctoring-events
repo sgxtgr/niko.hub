@@ -1,0 +1,206 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "items": [
+    {
+      "record_id": "ev-sess-niko-2026-001-1",
+      "participant_id": "p_niko_001",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-003-1",
+      "participant_id": "p_niko_002",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-005-1",
+      "participant_id": "p_niko_003",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-007-1",
+      "participant_id": "p_niko_004",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-009-1",
+      "participant_id": "p_niko_005",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-011-1",
+      "participant_id": "p_niko_006",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-013-1",
+      "participant_id": "p_niko_007",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-015-1",
+      "participant_id": "p_niko_008",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-017-1",
+      "participant_id": "p_niko_009",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-019-1",
+      "participant_id": "p_niko_010",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-021-1",
+      "participant_id": "p_niko_011",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-023-1",
+      "participant_id": "p_niko_012",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-025-1",
+      "participant_id": "p_niko_013",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-027-1",
+      "participant_id": "p_niko_014",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-029-1",
+      "participant_id": "p_niko_015",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-031-1",
+      "participant_id": "p_niko_016",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-033-1",
+      "participant_id": "p_niko_017",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-035-1",
+      "participant_id": "p_niko_018",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-037-1",
+      "participant_id": "p_niko_019",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "ev-sess-niko-2026-039-1",
+      "participant_id": "p_niko_020",
+      "exam_type": "NIKO",
+      "event_type": "tab_switch",
+      "occurred_at": "2026-11-28T10:22:15+03:00",
+      "task_number": 2,
+      "updated_at": "2026-11-28T10:22:15+03:00",
+      "deleted": false
+    }
+  ]
+}

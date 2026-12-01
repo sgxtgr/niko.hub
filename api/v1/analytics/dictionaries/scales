@@ -1,0 +1,35 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "items": [
+    {
+      "record_id": "scale-niko-91-2026-v1",
+      "exam_type": "NIKO",
+      "subject_code": "91",
+      "exam_year": 2026,
+      "scale_type": "primary_to_level",
+      "points": [
+        {
+          "min": 0,
+          "max": 1,
+          "result": "below_basic"
+        },
+        {
+          "min": 2,
+          "max": 3,
+          "result": "basic"
+        },
+        {
+          "min": 4,
+          "max": 5,
+          "result": "above_basic"
+        }
+      ],
+      "conditions": [],
+      "scale_version": 1,
+      "valid_from": "2026-11-01T00:00:00+03:00",
+      "updated_at": "2026-11-01T00:00:00+03:00",
+      "deleted": false
+    }
+  ]
+}

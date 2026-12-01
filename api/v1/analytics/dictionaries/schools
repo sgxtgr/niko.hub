@@ -1,0 +1,14 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "items": [
+    {
+      "record_id": "sch-1024",
+      "school_code": "1024",
+      "region_code": "77",
+      "name": "МАИ / Лаборатория NIKO.hub",
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "items": [
+    {
+      "record_id": "sub-91",
+      "exam_type": "NIKO",
+      "subject_code": "91",
+      "name": "Математическая грамотность",
+      "grade_level": 8,
+      "max_primary_score": 5,
+      "threshold_score": 2,
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "sub-92",
+      "exam_type": "NIKO",
+      "subject_code": "92",
+      "name": "Естественно-научная грамотность",
+      "grade_level": 8,
+      "max_primary_score": 5,
+      "threshold_score": 2,
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    },
+    {
+      "record_id": "sub-93",
+      "exam_type": "NIKO",
+      "subject_code": "93",
+      "name": "Финансовая грамотность",
+      "grade_level": 8,
+      "max_primary_score": 5,
+      "threshold_score": 2,
+      "updated_at": "2026-11-28T00:00:00+03:00",
+      "deleted": false
+    }
+  ]
+}
